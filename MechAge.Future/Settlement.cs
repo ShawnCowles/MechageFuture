@@ -3,10 +3,12 @@ using MechAge.Future.SettlementInfrastructure;
 
 namespace MechAge.Future;
 
-public class Settlement
+public abstract class Settlement
 {
     public const double StartingStockpileAmount = 1000;
 
+    public abstract int Size { get; }
+    public Region? Region { get; private set; }
     public required string Name { get; init; }
     public Faction? Faction { get; private set; }
     public double FoodStockpile { get; set; } = StartingStockpileAmount;
@@ -71,5 +73,10 @@ public class Settlement
     internal void SetFaction(Faction? faction)
     {
         Faction = faction;
+    }
+
+    internal void SetRegion(Region? region)
+    {
+        Region = region;
     }
 }

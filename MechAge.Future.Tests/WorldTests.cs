@@ -17,6 +17,30 @@ public sealed class WorldTests
     }
 
     [TestMethod]
+    public void OrbitalOutpost_HasSizeThree()
+    {
+        var outpost = new OrbitalOutpost { Name = "Orbital" };
+
+        Assert.AreEqual(3, outpost.Size);
+        Assert.IsInstanceOfType<Settlement>(outpost);
+    }
+
+    [TestMethod]
+    public void SurfaceSettlement_SizeMatchesRegionSize()
+    {
+        var settlement = new SurfaceSettlement { Name = "Surface" };
+        var region = new Region
+        {
+            Name = "Region",
+            Size = 42,
+            Settlement = settlement
+        };
+
+        Assert.AreEqual(region.Size, settlement.Size);
+        Assert.AreSame(region, settlement.Region);
+    }
+
+    [TestMethod]
     public void Region_DefaultsToGroundLocation()
     {
         var region = new Region { Name = "Surface" };
@@ -49,7 +73,7 @@ public sealed class WorldTests
     [TestMethod]
     public void SimulateDay_WithFarmer_UpdatesStockpilesAndNetProduction()
     {
-        var settlement = new Settlement
+        var settlement = new SurfaceSettlement
         {
             Name = "Farm",
             FoodStockpile = 100,
@@ -90,7 +114,7 @@ public sealed class WorldTests
     [TestMethod]
     public void TryConstruct_FactoryDistrict_DeductsCostAndStartsInactive()
     {
-        var settlement = new Settlement
+        var settlement = new SurfaceSettlement
         {
             Name = "Industrial",
             MineralsStockpile = 1000,
@@ -112,7 +136,7 @@ public sealed class WorldTests
     [TestMethod]
     public void SimulateDay_CompletesFactoryDistrictAfterConstructionDays()
     {
-        var settlement = new Settlement
+        var settlement = new SurfaceSettlement
         {
             Name = "Industrial",
             MineralsStockpile = 1000,
@@ -144,7 +168,7 @@ public sealed class WorldTests
     [TestMethod]
     public void TryConstruct_WithoutEnoughResources_DoesNotStartConstruction()
     {
-        var settlement = new Settlement
+        var settlement = new SurfaceSettlement
         {
             Name = "Poor",
             MineralsStockpile = 799,
@@ -197,9 +221,89 @@ public sealed class WorldTests
         Assert.AreEqual(1000, destination.FoodStockpile, 0.000001);
     }
 
+    [TestMethod]
+    public void SimulateDay_WithTrader_DoesNotTransferToSpaceRegion()
+    {
+        var faction = new Faction { Name = "Alliance" };
+        var source = CreateTradingSettlement("Source", 1005.2);
+        var destination = new OrbitalOutpost
+        {
+            Name = "Orbital Destination",
+            FoodStockpile = 995
+        };
+        destination.Infrastructure.Add(new HighCapacityStorage());
+        faction.AddSettlement(source);
+        faction.AddSettlement(destination);
+
+        source.Pops.Add(new Pop { Job = new Trader() });
+
+        var planet = new Planet { Name = "Trade World" };
+        planet.Regions.Add(new Region
+        {
+            Name = "Source Region",
+            Settlement = source
+        });
+        planet.Regions.Add(new Region
+        {
+            Name = "Orbital Region",
+            Location = RegionLocation.Space,
+            Settlement = destination
+        });
+
+        var star = new Star { Name = "Trade Star" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(1005, source.FoodStockpile, 0.000001);
+        Assert.AreEqual(995, destination.FoodStockpile, 0.000001);
+    }
+
+    [TestMethod]
+    public void SimulateDay_WithSpaceTrader_TransfersToSpaceRegion()
+    {
+        var faction = new Faction { Name = "Alliance" };
+        var source = CreateTradingSettlement("Source", 1005.2);
+        var destination = new OrbitalOutpost
+        {
+            Name = "Orbital Destination",
+            FoodStockpile = 995
+        };
+        destination.Infrastructure.Add(new HighCapacityStorage());
+        faction.AddSettlement(source);
+        faction.AddSettlement(destination);
+
+        source.Pops.Add(new Pop { Job = new SpaceTrader() });
+
+        var planet = new Planet { Name = "Trade World" };
+        planet.Regions.Add(new Region
+        {
+            Name = "Source Region",
+            Settlement = source
+        });
+        planet.Regions.Add(new Region
+        {
+            Name = "Orbital Region",
+            Location = RegionLocation.Space,
+            Settlement = destination
+        });
+
+        var star = new Star { Name = "Trade Star" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(1000, source.FoodStockpile, 0.000001);
+        Assert.AreEqual(1000, destination.FoodStockpile, 0.000001);
+    }
+
     private static Settlement CreateTradingSettlement(string name, double foodStockpile)
     {
-        var settlement = new Settlement
+        var settlement = new SurfaceSettlement
         {
             Name = name,
             FoodStockpile = foodStockpile

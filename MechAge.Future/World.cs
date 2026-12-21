@@ -133,6 +133,8 @@ public sealed class World
         var settlements = settlementsByBody.Select(entry => entry.Settlement).ToArray();
         var bodyBySettlement = settlementsByBody.ToDictionary(entry => entry.Settlement, entry => entry.Body);
         var planetBySettlement = settlementsByBody.ToDictionary(entry => entry.Settlement, entry => entry.HostPlanet);
+        var regionBySettlement = settlementsByBody.ToDictionary(entry => entry.Settlement, entry => entry.Body.Regions
+            .First(region => ReferenceEquals(region.Settlement, entry.Settlement)));
         var availableSurplus = new Dictionary<(Settlement Settlement, TradeResource Resource), double>();
         var unmetNeed = new Dictionary<(Settlement Settlement, TradeResource Resource), double>();
 
@@ -174,6 +176,7 @@ public sealed class World
                         if (ReferenceEquals(source, destination)
                             || source.Faction is null
                             || !ReferenceEquals(source.Faction, destination.Faction)
+                            || (trader is Trader && regionBySettlement[destination].Location != RegionLocation.Ground)
                             || (!ReferenceEquals(bodyBySettlement[source], bodyBySettlement[destination])
                                 && (trader is not SpaceTrader
                                     || !ReferenceEquals(planetBySettlement[source], planetBySettlement[destination]))))
