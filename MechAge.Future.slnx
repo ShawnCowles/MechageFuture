@@ -1,0 +1,4 @@
+﻿<Solution>
+  <Project Path="MechAge.Future/MechAge.Future.csproj" />
+  <Project Path="MechAge.Future.Tests/MechAge.Future.Tests.csproj" />
+</Solution>

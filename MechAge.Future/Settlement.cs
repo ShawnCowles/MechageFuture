@@ -1,0 +1,75 @@
+using MechAge.Future.PopJobs;
+using MechAge.Future.SettlementInfrastructure;
+
+namespace MechAge.Future;
+
+public class Settlement
+{
+    public const double StartingStockpileAmount = 1000;
+
+    public required string Name { get; init; }
+    public Faction? Faction { get; private set; }
+    public double FoodStockpile { get; set; } = StartingStockpileAmount;
+    public double ConsumerGoodsStockpile { get; set; } = StartingStockpileAmount;
+    public double WaterStockpile { get; set; } = StartingStockpileAmount;
+    public double MineralsStockpile { get; set; } = StartingStockpileAmount;
+    public double AlloyStockpile { get; set; } = StartingStockpileAmount;
+    public double StockpileLimit => Infrastructure.Sum(infrastructure => infrastructure.StockpileLimit);
+    public IReadOnlyDictionary<TradeResource, double> NetDailyProduction => _netDailyProduction;
+    public List<ISettlementInfrastructure> Infrastructure { get; } = [];
+    public List<Pop> Pops { get; } = [];
+
+    private readonly Dictionary<TradeResource, double> _netDailyProduction =
+        Enum.GetValues<TradeResource>().ToDictionary(resource => resource, _ => 0.0);
+
+    public bool TryConstruct(ISettlementInfrastructure infrastructure)
+    {
+        ArgumentNullException.ThrowIfNull(infrastructure);
+
+        if (infrastructure.IsUnderConstruction)
+        {
+            return false;
+        }
+
+        if (MineralsStockpile < infrastructure.MineralConstructionCost
+            || AlloyStockpile < infrastructure.AlloyConstructionCost)
+        {
+            return false;
+        }
+
+        MineralsStockpile -= infrastructure.MineralConstructionCost;
+        AlloyStockpile -= infrastructure.AlloyConstructionCost;
+        Infrastructure.Add(new InfrastructureUnderConstruction(infrastructure));
+        return true;
+    }
+
+    internal void AdvanceConstruction()
+    {
+        for (var i = Infrastructure.Count - 1; i >= 0; i--)
+        {
+            if (Infrastructure[i] is InfrastructureUnderConstruction construction
+                && construction.AdvanceConstruction())
+            {
+                Infrastructure[i] = construction.Infrastructure;
+            }
+        }
+    }
+
+    internal void ResetNetDailyProduction()
+    {
+        foreach (var resource in Enum.GetValues<TradeResource>())
+        {
+            _netDailyProduction[resource] = 0;
+        }
+    }
+
+    internal void SetNetDailyProduction(TradeResource resource, double amount)
+    {
+        _netDailyProduction[resource] = amount;
+    }
+
+    internal void SetFaction(Faction? faction)
+    {
+        Faction = faction;
+    }
+}

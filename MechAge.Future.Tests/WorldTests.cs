@@ -1,0 +1,223 @@
+using MechAge.Future.CelestialBodies;
+using MechAge.Future.PopJobs;
+using MechAge.Future.SettlementInfrastructure;
+
+namespace MechAge.Future.Tests;
+
+[TestClass]
+public sealed class WorldTests
+{
+    [TestMethod]
+    public void SurfaceSettlement_InheritsSettlementBehavior()
+    {
+        var settlement = new SurfaceSettlement { Name = "Surface" };
+
+        Assert.IsInstanceOfType<Settlement>(settlement);
+        Assert.IsInstanceOfType<SurfaceSettlement>(settlement);
+    }
+
+    [TestMethod]
+    public void Region_DefaultsToGroundLocation()
+    {
+        var region = new Region { Name = "Surface" };
+
+        Assert.AreEqual(RegionLocation.Ground, region.Location);
+    }
+
+    [TestMethod]
+    public void Region_CanBeLocatedInSpace()
+    {
+        var region = new Region
+        {
+            Name = "Orbital",
+            Location = RegionLocation.Space
+        };
+
+        Assert.AreEqual(RegionLocation.Space, region.Location);
+    }
+
+    [TestMethod]
+    public void SimulateDay_WithoutStars_IncrementsDay()
+    {
+        var world = new World();
+
+        world.SimulateDay();
+
+        Assert.AreEqual(1, world.Day);
+    }
+
+    [TestMethod]
+    public void SimulateDay_WithFarmer_UpdatesStockpilesAndNetProduction()
+    {
+        var settlement = new Settlement
+        {
+            Name = "Farm",
+            FoodStockpile = 100,
+            WaterStockpile = 100
+        };
+        settlement.Infrastructure.Add(new HydroponicsDistrict());
+        var faction = new Faction { Name = "Agrarian Alliance" };
+        faction.AddSettlement(settlement);
+
+        var pop = new Pop
+        {
+            Job = new Farmer()
+        };
+        settlement.Pops.Add(pop);
+
+        var planet = new Planet { Name = "Agriculture" };
+        planet.Regions.Add(new Region
+        {
+            Name = "Fields",
+            Settlement = settlement,
+            IceAbundance = 1,
+            MineralsAbundance = 1
+        });
+
+        var star = new Star { Name = "Local" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(100.8, settlement.FoodStockpile, 0.000001);
+        Assert.AreEqual(99.205, settlement.WaterStockpile, 0.000001);
+        Assert.AreEqual(0.8, settlement.NetDailyProduction[TradeResource.Food], 0.000001);
+        Assert.AreEqual(-0.795, settlement.NetDailyProduction[TradeResource.Water], 0.000001);
+    }
+
+    [TestMethod]
+    public void TryConstruct_FactoryDistrict_DeductsCostAndStartsInactive()
+    {
+        var settlement = new Settlement
+        {
+            Name = "Industrial",
+            MineralsStockpile = 1000,
+            AlloyStockpile = 1000
+        };
+
+        var constructed = settlement.TryConstruct(new FactoryDistrict());
+
+        Assert.IsTrue(constructed);
+        Assert.AreEqual(200, settlement.MineralsStockpile);
+        Assert.AreEqual(800, settlement.AlloyStockpile);
+        Assert.AreEqual(1, settlement.Infrastructure.Count);
+        Assert.IsTrue(settlement.Infrastructure[0].IsUnderConstruction);
+        Assert.AreEqual(0, settlement.Infrastructure[0].Housing);
+        Assert.AreEqual(0, settlement.Infrastructure[0].Jobs.Count);
+        Assert.AreEqual(1100, settlement.Infrastructure[0].ConstructionDaysRemaining);
+    }
+
+    [TestMethod]
+    public void SimulateDay_CompletesFactoryDistrictAfterConstructionDays()
+    {
+        var settlement = new Settlement
+        {
+            Name = "Industrial",
+            MineralsStockpile = 1000,
+            AlloyStockpile = 1000
+        };
+        Assert.IsTrue(settlement.TryConstruct(new FactoryDistrict()));
+
+        var planet = new Planet { Name = "Industry" };
+        planet.Regions.Add(new Region
+        {
+            Name = "District",
+            Settlement = settlement
+        });
+        var star = new Star { Name = "Sun" };
+        star.Planets.Add(planet);
+        var world = new World { };
+        world.Stars.Add(star);
+
+        for (var day = 0; day < 1100; day++)
+        {
+            world.SimulateDay();
+        }
+
+        Assert.IsFalse(settlement.Infrastructure[0].IsUnderConstruction);
+        Assert.IsInstanceOfType<FactoryDistrict>(settlement.Infrastructure[0]);
+        Assert.AreEqual(10, settlement.Infrastructure[0].Jobs.Count);
+    }
+
+    [TestMethod]
+    public void TryConstruct_WithoutEnoughResources_DoesNotStartConstruction()
+    {
+        var settlement = new Settlement
+        {
+            Name = "Poor",
+            MineralsStockpile = 799,
+            AlloyStockpile = 200
+        };
+
+        var constructed = settlement.TryConstruct(new FactoryDistrict());
+
+        Assert.IsFalse(constructed);
+        Assert.AreEqual(799, settlement.MineralsStockpile);
+        Assert.AreEqual(200, settlement.AlloyStockpile);
+        Assert.AreEqual(0, settlement.Infrastructure.Count);
+    }
+
+    [TestMethod]
+    public void SimulateDay_WithTrader_TransfersSurplusToNeedySettlement()
+    {
+        var faction = new Faction { Name = "Alliance" };
+        var source = CreateTradingSettlement("Source", 1005.2);
+        var destination = CreateTradingSettlement("Destination", 995);
+        faction.AddSettlement(source);
+        faction.AddSettlement(destination);
+
+        var trader = new Trader();
+        var sourcePop = new Pop { Job = trader };
+        source.Pops.Add(sourcePop);
+
+        var sourceRegion = new Region
+        {
+            Name = "Source Region",
+            Settlement = source
+        };
+        var destinationRegion = new Region
+        {
+            Name = "Destination Region",
+            Settlement = destination
+        };
+        var planet = new Planet { Name = "Trade World" };
+        planet.Regions.Add(sourceRegion);
+        planet.Regions.Add(destinationRegion);
+
+        var star = new Star { Name = "Trade Star" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(1000, source.FoodStockpile, 0.000001);
+        Assert.AreEqual(1000, destination.FoodStockpile, 0.000001);
+    }
+
+    private static Settlement CreateTradingSettlement(string name, double foodStockpile)
+    {
+        var settlement = new Settlement
+        {
+            Name = name,
+            FoodStockpile = foodStockpile
+        };
+        settlement.Infrastructure.Add(new HighCapacityStorage());
+        return settlement;
+    }
+
+    private sealed class HighCapacityStorage : ISettlementInfrastructure
+    {
+        public string Name => "High-Capacity Test Storage";
+        public double Housing => 0;
+        public double StockpileLimit => 5000;
+        public IReadOnlyList<IPopJob> Jobs => [];
+        public int ConstructionDays => 0;
+        public double MineralConstructionCost => 0;
+        public double AlloyConstructionCost => 0;
+        public bool IsUnderConstruction => false;
+        public int ConstructionDaysRemaining => 0;
+    }
+}
