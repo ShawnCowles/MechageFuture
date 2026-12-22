@@ -9,9 +9,9 @@ public sealed class Pop
     public const double FoodConsumptionCubicMetersPerDay = 0.2;
     public const double WaterConsumptionCubicMetersPerDay = 0.3;
 
-    public double Growth { get; set; }
     public double Health { get; set; }
     public double Happiness { get; set; }
+
     public IPopJob? Job
     {
         get => _job;

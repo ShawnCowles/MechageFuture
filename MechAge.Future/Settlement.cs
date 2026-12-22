@@ -9,6 +9,7 @@ public abstract class Settlement
 
     public abstract int Size { get; }
     public Region? Region { get; private set; }
+    public double Growth { get; internal set; }
     public required string Name { get; init; }
     public Faction? Faction { get; private set; }
     public double FoodStockpile { get; set; } = StartingStockpileAmount;
@@ -17,6 +18,14 @@ public abstract class Settlement
     public double MineralsStockpile { get; set; } = StartingStockpileAmount;
     public double AlloyStockpile { get; set; } = StartingStockpileAmount;
     public double StockpileLimit => Infrastructure.Sum(infrastructure => infrastructure.StockpileLimit);
+    public double Crowding
+    {
+        get
+        {
+            var housing = Infrastructure.Sum(infrastructure => infrastructure.Housing);
+            return housing == 0 ? 1 : Pops.Count / housing;
+        }
+    }
     public IReadOnlyDictionary<TradeResource, double> NetDailyProduction => _netDailyProduction;
     public List<ISettlementInfrastructure> Infrastructure { get; } = [];
     public List<Pop> Pops { get; } = [];

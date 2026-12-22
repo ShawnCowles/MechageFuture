@@ -41,6 +41,26 @@ public sealed class WorldTests
     }
 
     [TestMethod]
+    public void Settlement_CrowdingIsPopCountDividedByTotalHousing()
+    {
+        var settlement = new SurfaceSettlement { Name = "Crowded Colony" };
+        settlement.Infrastructure.Add(new ColonyCore());
+        settlement.Pops.Add(new Pop());
+        settlement.Pops.Add(new Pop());
+        settlement.Pops.Add(new Pop());
+
+        Assert.AreEqual(0.3, settlement.Crowding, 0.000001);
+    }
+
+    [TestMethod]
+    public void Settlement_CrowdingIsOneWhenThereIsNoHousing()
+    {
+        var settlement = new SurfaceSettlement { Name = "No Housing Colony" };
+
+        Assert.AreEqual(1, settlement.Crowding);
+    }
+
+    [TestMethod]
     public void Region_DefaultsToGroundLocation()
     {
         var region = new Region { Name = "Surface" };
@@ -58,6 +78,38 @@ public sealed class WorldTests
         };
 
         Assert.AreEqual(RegionLocation.Space, region.Location);
+    }
+
+    [TestMethod]
+    public void SimulateDay_CreatesPopWhenSettlementGrowthReachesOneHundred()
+    {
+        var settlement = new SurfaceSettlement { Name = "Growing Colony" };
+        settlement.Infrastructure.Add(new ColonyCore());
+        settlement.Pops.Add(new Pop());
+
+        var planet = new Planet { Name = "Growth World" };
+        planet.Regions.Add(new Region
+        {
+            Name = "Colony Region",
+            Settlement = settlement
+        });
+        var star = new Star { Name = "Growth Star" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        for (var day = 0; day < 99; day++)
+        {
+            world.SimulateDay();
+        }
+
+        Assert.AreEqual(99, settlement.Growth, 0.000001);
+        Assert.AreEqual(1, settlement.Pops.Count);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(0, settlement.Growth, 0.000001);
+        Assert.AreEqual(2, settlement.Pops.Count);
     }
 
     [TestMethod]
@@ -219,6 +271,62 @@ public sealed class WorldTests
 
         Assert.AreEqual(1000, source.FoodStockpile, 0.000001);
         Assert.AreEqual(1000, destination.FoodStockpile, 0.000001);
+    }
+
+    [TestMethod]
+    public void SimulateDay_WithTrader_TransfersGrowthToLessCrowdedSettlement()
+    {
+        var faction = new Faction { Name = "Alliance" };
+        var source = new SurfaceSettlement { Name = "Crowded Source" };
+        var destination = new SurfaceSettlement { Name = "Less Crowded Destination" };
+        source.Infrastructure.Add(new ColonyCore());
+        destination.Infrastructure.Add(new ColonyCore());
+        source.Pops.Add(new Pop { Job = new Trader() });
+        source.Pops.Add(new Pop());
+        destination.Pops.Add(new Pop());
+        faction.AddSettlement(source);
+        faction.AddSettlement(destination);
+
+        var planet = new Planet { Name = "Trade World" };
+        planet.Regions.Add(new Region { Name = "Source Region", Settlement = source });
+        planet.Regions.Add(new Region { Name = "Destination Region", Settlement = destination });
+        var star = new Star { Name = "Trade Star" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(0, source.Growth, 0.000001);
+        Assert.AreEqual(3, destination.Growth, 0.000001);
+    }
+
+    [TestMethod]
+    public void SimulateDay_WithTrader_DoesNotTransferGrowthToMoreCrowdedSettlement()
+    {
+        var faction = new Faction { Name = "Alliance" };
+        var source = new SurfaceSettlement { Name = "Less Crowded Source" };
+        var destination = new SurfaceSettlement { Name = "Crowded Destination" };
+        source.Infrastructure.Add(new ColonyCore());
+        destination.Infrastructure.Add(new ColonyCore());
+        source.Pops.Add(new Pop { Job = new Trader() });
+        destination.Pops.Add(new Pop());
+        destination.Pops.Add(new Pop());
+        faction.AddSettlement(source);
+        faction.AddSettlement(destination);
+
+        var planet = new Planet { Name = "Trade World" };
+        planet.Regions.Add(new Region { Name = "Source Region", Settlement = source });
+        planet.Regions.Add(new Region { Name = "Destination Region", Settlement = destination });
+        var star = new Star { Name = "Trade Star" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(1, source.Growth, 0.000001);
+        Assert.AreEqual(2, destination.Growth, 0.000001);
     }
 
     [TestMethod]

@@ -1,8 +1,5 @@
-﻿using MechAge.Future;
-using MechAge.Future.CelestialBodies;
-using MechAge.Future.PopJobs;
+﻿using MechAge.Future.PopJobs;
 using MechAge.Future.SettlementInfrastructure;
-using System.Threading.Tasks.Dataflow;
 
 var world = new MechAge.Future.World();
 var northernFederation = new MechAge.Future.Faction
@@ -148,10 +145,6 @@ cradle.Regions.AddRange(
     new MechAge.Future.Region { Name = "Cradle Orbit 20", Size = 160, MineralsAbundance = 0.00, IceAbundance = 0.00, Location = MechAge.Future.RegionLocation.Space },
     new MechAge.Future.Region { Name = "Cradle Orbit 21", Size = 160, MineralsAbundance = 0.00, IceAbundance = 0.00, Location = MechAge.Future.RegionLocation.Space }
 ]);
-
-// TODO finish spreadsheet for imperial holds on cradle and apply them
-// then see about logic to expand into space, including space stations
-// need to track technology as well, and how it affects production and expansion
 
 matron.Moons.Add(cradle);
 var cinder = new MechAge.Future.CelestialBodies.Moon

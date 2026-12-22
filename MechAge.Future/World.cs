@@ -94,29 +94,26 @@ public sealed class World
             var housingFactor = Math.Clamp(housingCapacity / settlement.Pops.Count, 0, 1);
             var growthIncrease = Math.Clamp(settlement.FoodStockpile / settlement.Pops.Count, 0, 1) * housingFactor;
 
-            var newPops = new List<Pop>();
-            foreach (var pop in settlement.Pops.ToArray())
+            foreach (var pop in settlement.Pops)
             {
                 pop.Happiness = 0.9 * pop.Happiness + 0.1 * happiness;
-                pop.Growth += growthIncrease;
-
-                if (pop.Growth > 100 && Random.Shared.Next(100, 201) > pop.Growth)
-                {
-                    pop.Growth /= 2;
-                    var newPop = new Pop { Growth = pop.Growth };
-                    var availableJob = settlement.Infrastructure
-                        .SelectMany(infrastructure => infrastructure.Jobs)
-                        .FirstOrDefault(job => job.AssignedPop is null);
-                    if (availableJob is not null)
-                    {
-                        newPop.Job = availableJob;
-                    }
-
-                    newPops.Add(newPop);
-                }
             }
 
-            settlement.Pops.AddRange(newPops);
+            settlement.Growth += growthIncrease * settlement.Pops.Count;
+            while (settlement.Growth >= 100)
+            {
+                settlement.Growth -= 100;
+                var newPop = new Pop();
+                var availableJob = settlement.Infrastructure
+                    .SelectMany(infrastructure => infrastructure.Jobs)
+                    .FirstOrDefault(job => job.AssignedPop is null);
+                if (availableJob is not null)
+                {
+                    newPop.Job = availableJob;
+                }
+
+                settlement.Pops.Add(newPop);
+            }
         }
 
     }
@@ -137,6 +134,7 @@ public sealed class World
             .First(region => ReferenceEquals(region.Settlement, entry.Settlement)));
         var availableSurplus = new Dictionary<(Settlement Settlement, TradeResource Resource), double>();
         var unmetNeed = new Dictionary<(Settlement Settlement, TradeResource Resource), double>();
+        var availableGrowth = settlements.ToDictionary(settlement => settlement, settlement => Math.Max(0, settlement.Growth));
 
         foreach (var settlement in settlements)
         {
@@ -152,6 +150,7 @@ public sealed class World
         }
 
         var plannedTransfers = new List<(Settlement Source, Settlement Destination, TradeResource Resource, double Amount)>();
+        var plannedGrowthTransfers = new List<(Settlement Source, Settlement Destination, double Amount)>();
         foreach (var source in settlements)
         {
             var traders = source.Pops
@@ -162,6 +161,7 @@ public sealed class World
                 Settlement? selectedDestination = null;
                 TradeResource selectedResource = default;
                 var selectedAmount = 0.0;
+                var selectedGrowth = false;
 
                 foreach (var resource in Enum.GetValues<TradeResource>())
                 {
@@ -191,7 +191,37 @@ public sealed class World
                             selectedDestination = destination;
                             selectedResource = resource;
                             selectedAmount = amount;
+                            selectedGrowth = false;
                         }
+                    }
+                }
+
+                var growthSurplus = availableGrowth[source];
+                if (growthSurplus > 0)
+                {
+                    foreach (var destination in settlements)
+                    {
+                        if (ReferenceEquals(source, destination)
+                            || source.Faction is null
+                            || !ReferenceEquals(source.Faction, destination.Faction)
+                            || destination.Crowding >= source.Crowding
+                            || (trader is Trader && regionBySettlement[destination].Location != RegionLocation.Ground)
+                            || (!ReferenceEquals(bodyBySettlement[source], bodyBySettlement[destination])
+                                && (trader is not SpaceTrader
+                                    || !ReferenceEquals(planetBySettlement[source], planetBySettlement[destination]))))
+                        {
+                            continue;
+                        }
+
+                        var amount = Math.Min(Trader.DailyTradeCapacity, growthSurplus);
+                        if (amount > selectedAmount)
+                        {
+                            selectedDestination = destination;
+                            selectedAmount = amount;
+                            selectedGrowth = true;
+                        }
+
+                        break;
                     }
                 }
 
@@ -200,9 +230,17 @@ public sealed class World
                     break;
                 }
 
-                availableSurplus[(source, selectedResource)] -= selectedAmount;
-                unmetNeed[(selectedDestination, selectedResource)] -= selectedAmount;
-                plannedTransfers.Add((source, selectedDestination, selectedResource, selectedAmount));
+                if (selectedGrowth)
+                {
+                    availableGrowth[source] -= selectedAmount;
+                    plannedGrowthTransfers.Add((source, selectedDestination, selectedAmount));
+                }
+                else
+                {
+                    availableSurplus[(source, selectedResource)] -= selectedAmount;
+                    unmetNeed[(selectedDestination, selectedResource)] -= selectedAmount;
+                    plannedTransfers.Add((source, selectedDestination, selectedResource, selectedAmount));
+                }
             }
         }
 
@@ -210,6 +248,12 @@ public sealed class World
         {
             ChangeStockpile(transfer.Source, transfer.Resource, -transfer.Amount);
             ChangeStockpile(transfer.Destination, transfer.Resource, transfer.Amount);
+        }
+
+        foreach (var transfer in plannedGrowthTransfers)
+        {
+            transfer.Source.Growth -= transfer.Amount;
+            transfer.Destination.Growth += transfer.Amount;
         }
     }
 
