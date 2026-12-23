@@ -1,4 +1,5 @@
 using MechAge.Future.CelestialBodies;
+using MechAge.Future.SettlementInfrastructure;
 
 namespace MechAge.Future.PopJobs;
 
@@ -42,7 +43,7 @@ internal sealed class TradeNetwork
         }
     }
 
-    public static void Execute(IReadOnlyCollection<Planet> planets)
+    public static TradeNetwork Execute(IReadOnlyCollection<Planet> planets)
     {
         var network = new TradeNetwork(planets);
         foreach (var source in network._settlements)
@@ -54,6 +55,20 @@ internal sealed class TradeNetwork
         }
 
         network.ApplyTransfers();
+        return network;
+    }
+
+    internal bool HasUnmetNeed(Settlement settlement, TradeResource resource)
+    {
+        return _unmetNeed[(settlement, resource)] > 0;
+    }
+
+    internal bool HasUntradedReachableSurplus(Settlement destination, TradeResource resource)
+    {
+        ITraderJob[] traders = [new Trader(), new OrbitalTrader(), new SpaceTrader()];
+        return _settlements.Any(source =>
+            _availableSurplus[(source, resource)] > 0
+            && traders.Any(trader => CanTradeBetween(source, destination, trader)));
     }
 
     internal void TradeFrom(Settlement source, ITraderJob trader)
@@ -129,6 +144,37 @@ internal sealed class TradeNetwork
             _unmetNeed[(selectedDestination, selectedResource)] -= selectedAmount;
             _plannedResourceTransfers.Add((source, selectedDestination, selectedResource, selectedAmount));
         }
+    }
+
+    internal IReadOnlyDictionary<Settlement, ISettlementInfrastructure> FindTradeCapacityNeeds()
+    {
+        var needs = new Dictionary<Settlement, ISettlementInfrastructure>();
+        var traderInfrastructureFactories = new Func<(ISettlementInfrastructure Infrastructure, ITraderJob Trader)>[]
+        {
+            () => (new TradeDistrict(), new Trader()),
+            () => (new Spaceport(), new OrbitalTrader()),
+            () => (new SpaceTradeDistrict(), new SpaceTrader())
+        };
+
+        foreach (var source in _settlements)
+        {
+            foreach (var createTraderInfrastructure in traderInfrastructureFactories)
+            {
+                var (infrastructure, trader) = createTraderInfrastructure();
+                var hasReachableNeed = Enum.GetValues<TradeResource>().Any(resource =>
+                    _availableSurplus[(source, resource)] > 0
+                    && _settlements.Any(destination =>
+                        _unmetNeed[(destination, resource)] > 0
+                        && CanTradeBetween(source, destination, trader)));
+                if (hasReachableNeed)
+                {
+                    needs.Add(source, infrastructure);
+                    break;
+                }
+            }
+        }
+
+        return needs;
     }
 
     private bool CanTradeBetween(Settlement source, Settlement destination, ITraderJob trader)

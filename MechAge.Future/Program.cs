@@ -277,29 +277,30 @@ foreach (var settlement in northernFederation.Settlements.Concat(empire.Settleme
     }
 }
 
+world.HistoryLogger.DebugPrint = true;
+
 var allSettlements = northernFederation.Settlements.Concat(empire.Settlements).Concat(maezul.Settlements).ToList();
 
 for (var day = 0; day < 2000; day++)
 {
     world.SimulateDay();
-
-    Console.WriteLine($"{day}, {northernFederation.Settlements.Sum(s => s.Pops.Count)}, {empire.Settlements.Sum(s => s.Pops.Count)}, {maezul.Settlements.Sum(s => s.Pops.Count)}");
 }
 
 foreach (var faction in world.Factions)
 {
-    //    Console.WriteLine($"{faction.Name} daily net production (excluding trade):");
-    //    foreach (var resource in Enum.GetValues<TradeResource>())
-    //    {
-    //        var netProduction = faction.Settlements
-    //            .Sum(settlement => settlement.NetDailyProduction[resource]);
-    //        Console.WriteLine($"{resource}: {netProduction:F2} per day");
-    //    }
+    //Console.WriteLine($"{faction.Name} daily net production (excluding trade):");
+    //foreach (var resource in Enum.GetValues<TradeResource>())
+    //{
+    //    var netProduction = faction.Settlements
+    //        .Sum(settlement => settlement.NetDailyProduction[resource]);
+    //    Console.WriteLine($"{resource}: {netProduction:F2} per day");
+    //}
 
     //Console.WriteLine($"{faction.Name} technology scores:");
     //Console.WriteLine($"Physics: {faction.PhysicsTechScore:F2}");
     //Console.WriteLine($"Life: {faction.LifeTechScore:F2}");
     //Console.WriteLine($"Engineering: {faction.EngineeringTechScore:F2}");
+    //Console.WriteLine($"{faction.Settlements.Sum(s=>s.Pops.Count):N0} total population");
 }
 
 foreach (var settlement in maezul.Settlements)

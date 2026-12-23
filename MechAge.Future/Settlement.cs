@@ -1,5 +1,6 @@
 using MechAge.Future.PopJobs;
 using MechAge.Future.SettlementInfrastructure;
+using MechAge.Future.Services;
 
 namespace MechAge.Future;
 
@@ -32,6 +33,10 @@ public abstract class Settlement
 
     private readonly Dictionary<TradeResource, double> _netDailyProduction =
         Enum.GetValues<TradeResource>().ToDictionary(resource => resource, _ => 0.0);
+    private readonly HashSet<TradeResource> _dailyResourceShortfalls = [];
+    private HistoryLogger? _historyLogger;
+
+    internal IReadOnlySet<TradeResource> DailyResourceShortfalls => _dailyResourceShortfalls;
 
     public bool TryConstruct(ISettlementInfrastructure infrastructure)
     {
@@ -51,19 +56,31 @@ public abstract class Settlement
         MineralsStockpile -= infrastructure.MineralConstructionCost;
         AlloyStockpile -= infrastructure.AlloyConstructionCost;
         Infrastructure.Add(new InfrastructureUnderConstruction(infrastructure));
+        _historyLogger?.RecordInfrastructureConstructionStarted(
+            Name,
+            Faction?.Name,
+            infrastructure.GetType());
         return true;
     }
 
-    internal void AdvanceConstruction()
+    internal bool AdvanceConstruction()
     {
+        var completedConstruction = false;
         for (var i = Infrastructure.Count - 1; i >= 0; i--)
         {
             if (Infrastructure[i] is InfrastructureUnderConstruction construction
                 && construction.AdvanceConstruction())
             {
                 Infrastructure[i] = construction.Infrastructure;
+                _historyLogger?.RecordInfrastructureConstructionCompleted(
+                    Name,
+                    Faction?.Name,
+                    construction.Infrastructure.GetType());
+                completedConstruction = true;
             }
         }
+
+        return completedConstruction;
     }
 
     internal void ResetNetDailyProduction()
@@ -74,6 +91,16 @@ public abstract class Settlement
         }
     }
 
+    internal void ResetDailyResourceShortfalls()
+    {
+        _dailyResourceShortfalls.Clear();
+    }
+
+    internal void RecordDailyResourceShortfall(TradeResource resource)
+    {
+        _dailyResourceShortfalls.Add(resource);
+    }
+
     internal void SetNetDailyProduction(TradeResource resource, double amount)
     {
         _netDailyProduction[resource] = amount;
@@ -82,6 +109,11 @@ public abstract class Settlement
     internal void SetFaction(Faction? faction)
     {
         Faction = faction;
+    }
+
+    internal void SetHistoryLogger(HistoryLogger historyLogger)
+    {
+        _historyLogger = historyLogger;
     }
 
     internal void SetRegion(Region? region)

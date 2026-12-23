@@ -1,6 +1,7 @@
 using MechAge.Future.CelestialBodies;
 using MechAge.Future.PopJobs;
 using MechAge.Future.SettlementInfrastructure;
+using MechAge.Future.Services;
 
 namespace MechAge.Future.Tests;
 
@@ -113,17 +114,17 @@ public sealed class WorldTests
         var world = new World();
         world.Stars.Add(star);
 
-        for (var day = 0; day < 99; day++)
+        for (var day = 0; day < 555; day++)
         {
             world.SimulateDay();
         }
 
-        Assert.AreEqual(99, settlement.Growth, 0.000001);
+        Assert.AreEqual(555 * Pop.IdealGrowthPerDay * 0.9, settlement.Growth, 0.000001);
         Assert.AreEqual(1, settlement.Pops.Count);
 
         world.SimulateDay();
 
-        Assert.AreEqual(0, settlement.Growth, 0.000001);
+        Assert.AreEqual(556 * Pop.IdealGrowthPerDay * 0.9 - 100, settlement.Growth, 0.000001);
         Assert.AreEqual(2, settlement.Pops.Count);
     }
 
@@ -154,7 +155,10 @@ public sealed class WorldTests
 
         Assert.AreEqual(0, settlement.FoodStockpile, 0.000001);
         Assert.AreEqual(0, settlement.WaterStockpile, 0.000001);
-        Assert.AreEqual(9.875, settlement.Growth, 0.000001);
+        var growthBeforeShortage = 10 * Pop.IdealGrowthPerDay * 0.9;
+        var foodShortfall = Pop.FoodConsumptionCubicMetersPerDay - 0.1;
+        var waterShortfall = Pop.WaterConsumptionCubicMetersPerDay * (1 - faction.RecyclingTechnology) - 0.02;
+        Assert.AreEqual(growthBeforeShortage - foodShortfall - waterShortfall, settlement.Growth, 0.000001);
     }
 
     [TestMethod]
@@ -284,6 +288,12 @@ public sealed class WorldTests
         Assert.IsFalse(settlement.Infrastructure[0].IsUnderConstruction);
         Assert.IsInstanceOfType<FactoryDistrict>(settlement.Infrastructure[0]);
         Assert.AreEqual(10, settlement.Infrastructure[0].Jobs.Count);
+        var constructionEvent = Assert.IsInstanceOfType<InfrastructureConstructionCompletedEvent>(
+            world.HistoryLogger.Events.Single());
+        Assert.AreEqual(1100, constructionEvent.Day);
+        Assert.AreEqual("Industrial", constructionEvent.SettlementName);
+        Assert.IsNull(constructionEvent.FactionName);
+        Assert.AreEqual(nameof(FactoryDistrict), constructionEvent.InfrastructureType);
     }
 
     [TestMethod]
@@ -366,8 +376,10 @@ public sealed class WorldTests
 
         world.SimulateDay();
 
+        var sourceGrowth = 2 * Pop.IdealGrowthPerDay * (1 - 2.0 / 10);
+        var destinationGrowth = Pop.IdealGrowthPerDay * (1 - 1.0 / 10);
         Assert.AreEqual(0, source.Growth, 0.000001);
-        Assert.AreEqual(3, destination.Growth, 0.000001);
+        Assert.AreEqual(sourceGrowth + destinationGrowth, destination.Growth, 0.000001);
     }
 
     [TestMethod]
@@ -394,8 +406,10 @@ public sealed class WorldTests
 
         world.SimulateDay();
 
-        Assert.AreEqual(1, source.Growth, 0.000001);
-        Assert.AreEqual(2, destination.Growth, 0.000001);
+        var sourceGrowth = Pop.IdealGrowthPerDay * (1 - 1.0 / 10);
+        var destinationGrowth = 2 * Pop.IdealGrowthPerDay * (1 - 2.0 / 10);
+        Assert.AreEqual(sourceGrowth, source.Growth, 0.000001);
+        Assert.AreEqual(destinationGrowth, destination.Growth, 0.000001);
     }
 
     [TestMethod]
@@ -510,6 +524,148 @@ public sealed class WorldTests
 
         Assert.AreEqual(1000, source.FoodStockpile, 0.000001);
         Assert.AreEqual(1000, destination.FoodStockpile, 0.000001);
+    }
+
+    [TestMethod]
+    public void SimulateDay_WithHighCrowdingAndIdlePop_StartsUrbanDistrictConstruction()
+    {
+        var settlement = new SurfaceSettlement { Name = "Crowded Colony", MineralsStockpile = 2000 };
+        settlement.Infrastructure.Add(new ColonyCore());
+        for (var i = 0; i < 11; i++)
+        {
+            settlement.Pops.Add(new Pop());
+        }
+
+        var planet = new Planet { Name = "Crowded World" };
+        planet.Regions.Add(new Region { Name = "Crowded Region", Size = 3, Settlement = settlement });
+        var star = new Star { Name = "Crowded Star" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(2, settlement.Infrastructure.Count);
+        Assert.IsInstanceOfType<InfrastructureUnderConstruction>(settlement.Infrastructure[1]);
+        Assert.IsInstanceOfType<UrbanDistrict>(
+            ((InfrastructureUnderConstruction)settlement.Infrastructure[1]).Infrastructure);
+    }
+
+    [TestMethod]
+    public void SimulateDay_WithFoodShortfallAndIdlePop_StartsHydroponicsConstruction()
+    {
+        var settlement = new SurfaceSettlement
+        {
+            Name = "Food Shortage Colony",
+            FoodStockpile = 0
+        };
+        settlement.Infrastructure.Add(new ColonyCore());
+        settlement.Pops.Add(new Pop());
+        settlement.MineralsStockpile = 1000;
+        settlement.AlloyStockpile = 1000;
+        var faction = new Faction { Name = "Food Shortage Alliance" };
+        faction.AddSettlement(settlement);
+
+        var planet = new Planet { Name = "Food Shortage World" };
+        planet.Regions.Add(new Region { Name = "Food Shortage Region", Size = 2, Settlement = settlement });
+        var star = new Star { Name = "Food Shortage Star" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(2, settlement.Infrastructure.Count);
+        Assert.IsInstanceOfType<InfrastructureUnderConstruction>(settlement.Infrastructure[1]);
+        Assert.IsInstanceOfType<HydroponicsDistrict>(
+            ((InfrastructureUnderConstruction)settlement.Infrastructure[1]).Infrastructure);
+        var constructionEvent = Assert.IsInstanceOfType<InfrastructureConstructionStartedEvent>(
+            world.HistoryLogger.Events.Single());
+        Assert.AreEqual(1, constructionEvent.Day);
+        Assert.AreEqual("Food Shortage Colony", constructionEvent.SettlementName);
+        Assert.AreEqual("Food Shortage Alliance", constructionEvent.FactionName);
+        Assert.AreEqual(nameof(HydroponicsDistrict), constructionEvent.InfrastructureType);
+    }
+
+    [TestMethod]
+    public void SimulateDay_WithUntradedSurplusAndIdlePop_StartsTradeDistrictConstruction()
+    {
+        var faction = new Faction { Name = "Trading Alliance", RecyclingTechnology = 1 };
+        var source = new SurfaceSettlement { Name = "Surplus Colony" };
+        var hydroponics = new HydroponicsDistrict();
+        source.Infrastructure.Add(hydroponics);
+        source.Infrastructure.Add(new HighCapacityStorage());
+        source.Infrastructure.Add(new ColonyCore());
+        source.Infrastructure.Add(new ColonyCore());
+        for (var i = 0; i < hydroponics.Jobs.Count; i++)
+        {
+            source.Pops.Add(new Pop { Job = hydroponics.Jobs[i] });
+        }
+
+        source.Pops.Add(new Pop());
+        faction.AddSettlement(source);
+        var destination = CreateTradingSettlement("Needy Colony", 900);
+        faction.AddSettlement(destination);
+
+        var planet = new Planet { Name = "Trading World" };
+        planet.Regions.Add(new Region { Name = "Surplus Region", Size = 5, Settlement = source });
+        planet.Regions.Add(new Region { Name = "Needy Region", Size = 1, Settlement = destination });
+        var star = new Star { Name = "Trading Star" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(5, source.Infrastructure.Count);
+        Assert.IsInstanceOfType<InfrastructureUnderConstruction>(source.Infrastructure[4]);
+        Assert.IsInstanceOfType<TradeDistrict>(
+            ((InfrastructureUnderConstruction)source.Infrastructure[4]).Infrastructure);
+    }
+
+    [TestMethod]
+    public void SimulateDay_WhenConsumerGoodsCanBeImported_DoesNotBuildFactory()
+    {
+        var faction = new Faction { Name = "Import Alliance", RecyclingTechnology = 1 };
+        var source = new SurfaceSettlement
+        {
+            Name = "Consumer Goods Supplier",
+            ConsumerGoodsStockpile = 1010
+        };
+        source.Infrastructure.Add(new HighCapacityStorage());
+        source.Pops.Add(new Pop { Job = new Trader() });
+        faction.AddSettlement(source);
+
+        var destination = new SurfaceSettlement
+        {
+            Name = "Consumer Goods Importer",
+            ConsumerGoodsStockpile = 995
+        };
+        var colonyCore = new ColonyCore();
+        destination.Infrastructure.Add(colonyCore);
+        destination.Pops.Add(new Pop { Job = colonyCore.Jobs[2] });
+        destination.Pops.Add(new Pop { Job = colonyCore.Jobs[0] });
+        destination.Pops.Add(new Pop());
+        faction.AddSettlement(destination);
+
+        var planet = new Planet { Name = "Import World" };
+        planet.Regions.Add(new Region { Name = "Supplier Region", Size = 3, Settlement = source });
+        planet.Regions.Add(new Region { Name = "Importer Region", Size = 3, Settlement = destination });
+        var star = new Star { Name = "Import Star" };
+        star.Planets.Add(planet);
+        var world = new World();
+        world.Stars.Add(star);
+
+        world.SimulateDay();
+
+        Assert.AreEqual(1000, destination.ConsumerGoodsStockpile, 0.000001);
+        Assert.AreEqual(1, destination.Infrastructure.Count);
+        Assert.IsFalse(destination.Infrastructure.Any(infrastructure =>
+            infrastructure is FactoryDistrict
+            || infrastructure is InfrastructureUnderConstruction
+            {
+                Infrastructure: FactoryDistrict
+            }));
     }
 
     [TestMethod]
