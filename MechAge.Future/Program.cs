@@ -1,21 +1,28 @@
-﻿using MechAge.Future.PopJobs;
-using MechAge.Future.SettlementInfrastructure;
-using System.Threading.Tasks.Dataflow;
+﻿using MechAge.Future.SettlementInfrastructure;
 
 var world = new MechAge.Future.World();
 var northernFederation = new MechAge.Future.Faction
 {
-    Name = "NorthernFederation"
+    Name = "NorthernFederation",
+    EngineeringTechPoints = 0.5,
+    LifeTechPoints = 0.0,
+    PhysicsTechPoints = 0.1
 };
 world.Factions.Add(northernFederation);
 var maezul = new MechAge.Future.Faction
 {
-    Name = "Maezul"
+    Name = "Maezul",
+    EngineeringTechPoints = 0.3,
+    LifeTechPoints = 0.0,
+    PhysicsTechPoints = 0.3
 };
 world.Factions.Add(maezul);
 var empire = new MechAge.Future.Faction
 {
-    Name = "Empire"
+    Name = "Empire",
+    EngineeringTechPoints = 0.0,
+    LifeTechPoints = 0.0,
+    PhysicsTechPoints = 0.0
 };
 world.Factions.Add(empire);
 var yonder = new MechAge.Future.CelestialBodies.Star
@@ -277,13 +284,14 @@ foreach (var settlement in northernFederation.Settlements.Concat(empire.Settleme
     }
 }
 
-world.HistoryLogger.DebugPrint = true;
+world.HistoryLogger.DebugPrint = false;
 
 var allSettlements = northernFederation.Settlements.Concat(empire.Settlements).Concat(maezul.Settlements).ToList();
 
-for (var day = 0; day < 2000; day++)
+for (var day = 0; day < 500; day++)
 {
     world.SimulateDay();
+    Console.WriteLine($"{day}, {northernFederation.EngineeringTechScore:F1}, {empire.EngineeringTechScore:F1}, {maezul.EngineeringTechScore:F1}");
 }
 
 foreach (var faction in world.Factions)
