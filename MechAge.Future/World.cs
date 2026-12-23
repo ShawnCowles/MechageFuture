@@ -22,7 +22,12 @@ public sealed class World
                 SimulateBody(body);
             }
 
-            SimulateTrading(star.Planets);
+            TradeNetwork.Execute(star.Planets);
+        }
+
+        foreach (var faction in Factions)
+        {
+            faction.DecayTechnologyPoints();
         }
 
         Day++;
@@ -41,18 +46,22 @@ public sealed class World
             settlement.AdvanceConstruction();
             settlement.ResetNetDailyProduction();
             var startingStockpiles = Enum.GetValues<TradeResource>()
-                .ToDictionary(resource => resource, resource => GetStockpile(settlement, resource));
+                .ToDictionary(resource => resource, resource => TradeNetwork.GetStockpile(settlement, resource));
             if (settlement.Pops.Count == 0)
             {
                 continue;
             }
 
             var unrecycledWaterFraction = 1 - Math.Clamp(settlement.Faction?.RecyclingTechnology ?? 0, 0, 1);
-            foreach (var pop in settlement.Pops)
-            {
-                settlement.FoodStockpile -= Pop.FoodConsumptionCubicMetersPerDay;
-                settlement.WaterStockpile -= Pop.WaterConsumptionCubicMetersPerDay * unrecycledWaterFraction;
-            }
+            var foodRequired = settlement.Pops.Count * Pop.FoodConsumptionCubicMetersPerDay;
+            var waterRequired = settlement.Pops.Count
+                * Pop.WaterConsumptionCubicMetersPerDay
+                * unrecycledWaterFraction;
+            var foodConsumed = Math.Min(Math.Max(0, settlement.FoodStockpile), foodRequired);
+            var waterConsumed = Math.Min(Math.Max(0, settlement.WaterStockpile), waterRequired);
+            settlement.FoodStockpile = Math.Max(0, settlement.FoodStockpile - foodConsumed);
+            settlement.WaterStockpile = Math.Max(0, settlement.WaterStockpile - waterConsumed);
+            settlement.Growth -= (foodRequired - foodConsumed) + (waterRequired - waterConsumed);
 
             var totalAmenitiesProduction = 0.0;
             foreach (var pop in settlement.Pops)
@@ -74,11 +83,20 @@ public sealed class World
                 settlement.MineralsStockpile -= job.MineralsConsumption;
                 settlement.AlloyStockpile -= job.AlloyConsumption;
 
-                ChangeStockpile(settlement, TradeResource.Food, job.FoodProduction);
-                ChangeStockpile(settlement, TradeResource.ConsumerGoods, job.ConsumerGoodsProduction);
-                ChangeStockpile(settlement, TradeResource.Water, job.WaterProduction * region.IceAbundance);
-                ChangeStockpile(settlement, TradeResource.Minerals, job.MineralsProduction * region.MineralsAbundance);
-                ChangeStockpile(settlement, TradeResource.Alloy, job.AlloyProduction);
+                TradeNetwork.ChangeStockpile(settlement, TradeResource.Food, job.FoodProduction);
+                TradeNetwork.ChangeStockpile(settlement, TradeResource.ConsumerGoods, job.ConsumerGoodsProduction);
+                TradeNetwork.ChangeStockpile(settlement, TradeResource.Water, job.WaterProduction * region.IceAbundance);
+                TradeNetwork.ChangeStockpile(settlement, TradeResource.Minerals, job.MineralsProduction * region.MineralsAbundance);
+                TradeNetwork.ChangeStockpile(settlement, TradeResource.Alloy, job.AlloyProduction);
+                if (settlement.Faction is not null)
+                {
+                    settlement.Faction.PhysicsTechPoints += job.PhysicsTechPointsProduction
+                        * (1 + settlement.Infrastructure.Sum(infrastructure => infrastructure.PhysicsTechBonus));
+                    settlement.Faction.LifeTechPoints += job.LifeTechPointsProduction
+                        * (1 + settlement.Infrastructure.Sum(infrastructure => infrastructure.LifeTechBonus));
+                    settlement.Faction.EngineeringTechPoints += job.EngineeringTechPointsProduction
+                        * (1 + settlement.Infrastructure.Sum(infrastructure => infrastructure.EngineeringTechBonus));
+                }
                 totalAmenitiesProduction += job.AmenitiesProduction;
             }
 
@@ -86,12 +104,11 @@ public sealed class World
             {
                 settlement.SetNetDailyProduction(
                     resource,
-                    GetStockpile(settlement, resource) - startingStockpiles[resource]);
+                    TradeNetwork.GetStockpile(settlement, resource) - startingStockpiles[resource]);
             }
 
             var happiness = Math.Clamp(totalAmenitiesProduction / settlement.Pops.Count, 0, 1);
-            var housingCapacity = settlement.Infrastructure.Sum(infrastructure => infrastructure.Housing);
-            var housingFactor = Math.Clamp(housingCapacity / settlement.Pops.Count, 0, 1);
+            var housingFactor = Math.Clamp(1 - settlement.Crowding, 0, 1);
             var growthIncrease = Math.Clamp(settlement.FoodStockpile / settlement.Pops.Count, 0, 1) * housingFactor;
 
             foreach (var pop in settlement.Pops)
@@ -99,7 +116,7 @@ public sealed class World
                 pop.Happiness = 0.9 * pop.Happiness + 0.1 * happiness;
             }
 
-            settlement.Growth += growthIncrease * settlement.Pops.Count;
+            settlement.Growth += growthIncrease * settlement.Pops.Count * Pop.IdealGrowthPerDay;
             while (settlement.Growth >= 100)
             {
                 settlement.Growth -= 100;
@@ -114,187 +131,16 @@ public sealed class World
 
                 settlement.Pops.Add(newPop);
             }
-        }
 
-    }
-
-    private static void SimulateTrading(IReadOnlyCollection<Planet> planets)
-    {
-        var settlementsByBody = planets
-            .SelectMany(planet => new (CelestialBody Body, Planet HostPlanet)[] { (Body: planet, HostPlanet: planet) }
-                .Concat(planet.Moons.Select(moon => (Body: (CelestialBody)moon, HostPlanet: planet))))
-            .SelectMany(entry => entry.Body.Regions
-                .Where(region => region.Settlement is not null)
-                .Select(region => (Settlement: region.Settlement!, Body: entry.Body, HostPlanet: entry.HostPlanet)))
-            .ToArray();
-        var settlements = settlementsByBody.Select(entry => entry.Settlement).ToArray();
-        var bodyBySettlement = settlementsByBody.ToDictionary(entry => entry.Settlement, entry => entry.Body);
-        var planetBySettlement = settlementsByBody.ToDictionary(entry => entry.Settlement, entry => entry.HostPlanet);
-        var regionBySettlement = settlementsByBody.ToDictionary(entry => entry.Settlement, entry => entry.Body.Regions
-            .First(region => ReferenceEquals(region.Settlement, entry.Settlement)));
-        var availableSurplus = new Dictionary<(Settlement Settlement, TradeResource Resource), double>();
-        var unmetNeed = new Dictionary<(Settlement Settlement, TradeResource Resource), double>();
-        var availableGrowth = settlements.ToDictionary(settlement => settlement, settlement => Math.Max(0, settlement.Growth));
-
-        foreach (var settlement in settlements)
-        {
-            foreach (var resource in Enum.GetValues<TradeResource>())
+            while (settlement.Growth <= -100 && settlement.Pops.Count > 0)
             {
-                var stockpile = GetStockpile(settlement, resource);
-                var difference = stockpile - Settlement.StartingStockpileAmount;
-                availableSurplus[(settlement, resource)] = Math.Max(0, difference);
-                unmetNeed[(settlement, resource)] = Math.Min(
-                    Math.Max(0, -difference),
-                    Math.Max(0, settlement.StockpileLimit - stockpile));
+                settlement.Growth += 100;
+                var popToRemove = settlement.Pops[^1];
+                popToRemove.Job = null;
+                settlement.Pops.RemoveAt(settlement.Pops.Count - 1);
             }
         }
 
-        var plannedTransfers = new List<(Settlement Source, Settlement Destination, TradeResource Resource, double Amount)>();
-        var plannedGrowthTransfers = new List<(Settlement Source, Settlement Destination, double Amount)>();
-        foreach (var source in settlements)
-        {
-            var traders = source.Pops
-                .Select(pop => pop.Job)
-                .Where(job => job is Trader or SpaceTrader);
-            foreach (var trader in traders)
-            {
-                Settlement? selectedDestination = null;
-                TradeResource selectedResource = default;
-                var selectedAmount = 0.0;
-                var selectedGrowth = false;
-
-                foreach (var resource in Enum.GetValues<TradeResource>())
-                {
-                    var surplus = availableSurplus[(source, resource)];
-                    if (surplus <= 0)
-                    {
-                        continue;
-                    }
-
-                    foreach (var destination in settlements)
-                    {
-                        if (ReferenceEquals(source, destination)
-                            || source.Faction is null
-                            || !ReferenceEquals(source.Faction, destination.Faction)
-                            || (trader is Trader && regionBySettlement[destination].Location != RegionLocation.Ground)
-                            || (!ReferenceEquals(bodyBySettlement[source], bodyBySettlement[destination])
-                                && (trader is not SpaceTrader
-                                    || !ReferenceEquals(planetBySettlement[source], planetBySettlement[destination]))))
-                        {
-                            continue;
-                        }
-
-                        var need = unmetNeed[(destination, resource)];
-                        var amount = Math.Min(Trader.DailyTradeCapacity, Math.Min(surplus, need));
-                        if (amount > selectedAmount)
-                        {
-                            selectedDestination = destination;
-                            selectedResource = resource;
-                            selectedAmount = amount;
-                            selectedGrowth = false;
-                        }
-                    }
-                }
-
-                var growthSurplus = availableGrowth[source];
-                if (growthSurplus > 0)
-                {
-                    foreach (var destination in settlements)
-                    {
-                        if (ReferenceEquals(source, destination)
-                            || source.Faction is null
-                            || !ReferenceEquals(source.Faction, destination.Faction)
-                            || destination.Crowding >= source.Crowding
-                            || (trader is Trader && regionBySettlement[destination].Location != RegionLocation.Ground)
-                            || (!ReferenceEquals(bodyBySettlement[source], bodyBySettlement[destination])
-                                && (trader is not SpaceTrader
-                                    || !ReferenceEquals(planetBySettlement[source], planetBySettlement[destination]))))
-                        {
-                            continue;
-                        }
-
-                        var amount = Math.Min(Trader.DailyTradeCapacity, growthSurplus);
-                        if (amount > selectedAmount)
-                        {
-                            selectedDestination = destination;
-                            selectedAmount = amount;
-                            selectedGrowth = true;
-                        }
-
-                        break;
-                    }
-                }
-
-                if (selectedDestination is null)
-                {
-                    break;
-                }
-
-                if (selectedGrowth)
-                {
-                    availableGrowth[source] -= selectedAmount;
-                    plannedGrowthTransfers.Add((source, selectedDestination, selectedAmount));
-                }
-                else
-                {
-                    availableSurplus[(source, selectedResource)] -= selectedAmount;
-                    unmetNeed[(selectedDestination, selectedResource)] -= selectedAmount;
-                    plannedTransfers.Add((source, selectedDestination, selectedResource, selectedAmount));
-                }
-            }
-        }
-
-        foreach (var transfer in plannedTransfers)
-        {
-            ChangeStockpile(transfer.Source, transfer.Resource, -transfer.Amount);
-            ChangeStockpile(transfer.Destination, transfer.Resource, transfer.Amount);
-        }
-
-        foreach (var transfer in plannedGrowthTransfers)
-        {
-            transfer.Source.Growth -= transfer.Amount;
-            transfer.Destination.Growth += transfer.Amount;
-        }
-    }
-
-    private static double GetStockpile(Settlement settlement, TradeResource resource)
-    {
-        return resource switch
-        {
-            TradeResource.Food => settlement.FoodStockpile,
-            TradeResource.ConsumerGoods => settlement.ConsumerGoodsStockpile,
-            TradeResource.Water => settlement.WaterStockpile,
-            TradeResource.Minerals => settlement.MineralsStockpile,
-            TradeResource.Alloy => settlement.AlloyStockpile,
-            _ => throw new ArgumentOutOfRangeException(nameof(resource), resource, null)
-        };
-    }
-
-    private static void ChangeStockpile(Settlement settlement, TradeResource resource, double amount)
-    {
-        var stockpile = GetStockpile(settlement, resource) + amount;
-        stockpile = Math.Min(stockpile, settlement.StockpileLimit);
-
-        switch (resource)
-        {
-            case TradeResource.Food:
-                settlement.FoodStockpile = stockpile;
-                break;
-            case TradeResource.ConsumerGoods:
-                settlement.ConsumerGoodsStockpile = stockpile;
-                break;
-            case TradeResource.Water:
-                settlement.WaterStockpile = stockpile;
-                break;
-            case TradeResource.Minerals:
-                settlement.MineralsStockpile = stockpile;
-                break;
-            case TradeResource.Alloy:
-                settlement.AlloyStockpile = stockpile;
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(resource), resource, null);
-        }
     }
 
     private static bool HasRequiredInputs(Settlement settlement, IPopJob job)

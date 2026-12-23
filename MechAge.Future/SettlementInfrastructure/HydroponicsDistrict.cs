@@ -10,6 +10,7 @@ public sealed class HydroponicsDistrict : ISettlementInfrastructure
     public int ConstructionDays => 1050;
     public double MineralConstructionCost => 900;
     public double AlloyConstructionCost => 100;
+    public double LifeTechBonus => 0.01;
     public bool IsUnderConstruction => false;
     public int ConstructionDaysRemaining => 0;
     public IReadOnlyList<IPopJob> Jobs { get; } =

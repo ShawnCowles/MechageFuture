@@ -11,6 +11,9 @@ public interface ISettlementInfrastructure
     int ConstructionDays { get; }
     double MineralConstructionCost { get; }
     double AlloyConstructionCost { get; }
+    double PhysicsTechBonus => 0;
+    double LifeTechBonus => 0;
+    double EngineeringTechBonus => 0;
     bool IsUnderConstruction { get; }
     int ConstructionDaysRemaining { get; }
 }

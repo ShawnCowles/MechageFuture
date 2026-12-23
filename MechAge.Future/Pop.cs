@@ -8,6 +8,7 @@ public sealed class Pop
 
     public const double FoodConsumptionCubicMetersPerDay = 0.2;
     public const double WaterConsumptionCubicMetersPerDay = 0.3;
+    public const double IdealGrowthPerDay = 0.2;
 
     public double Health { get; set; }
     public double Happiness { get; set; }
@@ -22,7 +23,9 @@ public sealed class Pop
                 return;
             }
 
-            if (value.AssignedPop is not null && !ReferenceEquals(value.AssignedPop, this))
+            if (value is not null
+                && value.AssignedPop is not null
+                && !ReferenceEquals(value.AssignedPop, this))
             {
                 throw new InvalidOperationException("This job is already assigned to another Pop.");
             }

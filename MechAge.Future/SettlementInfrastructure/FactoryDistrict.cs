@@ -10,6 +10,7 @@ public sealed class FactoryDistrict : ISettlementInfrastructure
     public int ConstructionDays => 1100;
     public double MineralConstructionCost => 800;
     public double AlloyConstructionCost => 200;
+    public double EngineeringTechBonus => 0.01;
     public bool IsUnderConstruction => false;
     public int ConstructionDaysRemaining => 0;
     public IReadOnlyList<IPopJob> Jobs { get; } =

@@ -10,6 +10,7 @@ public sealed class SpaceTradeDistrict : ISettlementInfrastructure
     public int ConstructionDays => 750;
     public double MineralConstructionCost => 300;
     public double AlloyConstructionCost => 300;
+    public double PhysicsTechBonus => 0.01;
     public bool IsUnderConstruction => false;
     public int ConstructionDaysRemaining => 0;
     public IReadOnlyList<IPopJob> Jobs { get; } =

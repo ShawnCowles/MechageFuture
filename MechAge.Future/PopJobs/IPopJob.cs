@@ -18,4 +18,7 @@ public interface IPopJob
     double AlloyProduction { get; }
     double AmenitiesProduction { get; }
     double SecurityProduction { get; }
+    double PhysicsTechPointsProduction => 0;
+    double LifeTechPointsProduction => 0;
+    double EngineeringTechPointsProduction => 0;
 }
