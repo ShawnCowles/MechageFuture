@@ -7,6 +7,7 @@ public sealed class Pop
     private IPopJob? _job;
 
     public const double FoodConsumptionCubicMetersPerDay = 0.2;
+    public const double ConsumerGoodsConsumptionPerDay = 0.1;
     public const double WaterConsumptionCubicMetersPerDay = 0.3;
     public const double IdealGrowthPerDay = 0.2;
 

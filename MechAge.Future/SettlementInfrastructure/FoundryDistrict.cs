@@ -5,7 +5,7 @@ namespace MechAge.Future.SettlementInfrastructure;
 public sealed class FoundryDistrict : ISettlementInfrastructure
 {
     public string Name => "Foundry District";
-    public double Housing => 0;
+    public double Housing => 10;
     public double StockpileLimit => 200;
     public int ConstructionDays => 1200;
     public double MineralConstructionCost => 600;

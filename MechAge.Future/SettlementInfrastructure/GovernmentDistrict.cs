@@ -2,10 +2,10 @@ using MechAge.Future.PopJobs;
 
 namespace MechAge.Future.SettlementInfrastructure;
 
-public sealed class UrbanDistrict : ISettlementInfrastructure
+public sealed class GovernmentDistrict : ISettlementInfrastructure
 {
-    public string Name => "Urban District";
-    public double Housing => 30;
+    public string Name => "Government District";
+    public double Housing => 10;
     public double StockpileLimit => 200;
     public int ConstructionDays => 1000;
     public double MineralConstructionCost => 1000;
@@ -14,11 +14,11 @@ public sealed class UrbanDistrict : ISettlementInfrastructure
     public int ConstructionDaysRemaining => 0;
     public IReadOnlyList<IPopJob> Jobs { get; } =
     [
-        new Maintainer(),
-        new Maintainer(),
-        new Maintainer(),
-        new Maintainer(),
-        new Maintainer(),
+        new Guard(),
+        new Guard(),
+        new Guard(),
+        new Guard(),
+        new Guard(),
         new Guard(),
         new Guard(),
         new Guard(),

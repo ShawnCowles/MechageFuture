@@ -3,6 +3,7 @@ namespace MechAge.Future.PopJobs;
 public sealed class SpaceTrader : ITraderJob
 {
     public string Name => "Space Trader";
+    public int Priority => 2;
     public double DailyTradeCapacity => 40;
     public Pop? AssignedPop { get; set; }
     public double FoodConsumption => 0;
@@ -19,6 +20,11 @@ public sealed class SpaceTrader : ITraderJob
     public double SecurityProduction => 0;
 
     public bool CanTradeBetween(Settlement source, Settlement destination, bool sameBody, bool samePlanet)
+    {
+        return sameBody || samePlanet;
+    }
+
+    public bool CanTradeToRegion(Region destination, bool sameBody, bool samePlanet)
     {
         return sameBody || samePlanet;
     }

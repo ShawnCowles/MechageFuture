@@ -7,6 +7,7 @@ namespace MechAge.Future;
 public abstract class Settlement
 {
     public const double StartingStockpileAmount = 1000;
+    public const double BaseStockpileLimit = 1000;
 
     public abstract int Size { get; }
     public Region? Region { get; private set; }
@@ -18,7 +19,7 @@ public abstract class Settlement
     public double WaterStockpile { get; set; } = StartingStockpileAmount;
     public double MineralsStockpile { get; set; } = StartingStockpileAmount;
     public double AlloyStockpile { get; set; } = StartingStockpileAmount;
-    public double StockpileLimit => Infrastructure.Sum(infrastructure => infrastructure.StockpileLimit);
+    public double StockpileLimit => BaseStockpileLimit + Infrastructure.Sum(infrastructure => infrastructure.StockpileLimit);
     public double Crowding
     {
         get

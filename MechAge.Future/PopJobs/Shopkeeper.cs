@@ -2,9 +2,9 @@ using MechAge.Future;
 
 namespace MechAge.Future.PopJobs;
 
-public sealed class Maintainer : IPopJob
+public sealed class Shopkeeper : IPopJob
 {
-    public string Name => "Maintainer";
+    public string Name => "Shopkeeper";
     public Pop? AssignedPop { get; set; }
     public double FoodConsumption => 0;
     public double ConsumerGoodsConsumption => 1;

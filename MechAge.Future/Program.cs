@@ -96,41 +96,41 @@ var cradle = new MechAge.Future.CelestialBodies.Moon
 };
 cradle.Regions.AddRange(
 [
-    new MechAge.Future.Region { Name = "Camina", Size = 60, MineralsAbundance = 0.33, IceAbundance = 1.00, Settlement = CreateSettlement("Camina", empire, 1, 20, 15, 15, 3, 4, 1, 0, 0, 1) },
-    new MechAge.Future.Region { Name = "Cupra", Size = 20, MineralsAbundance = 1.00, IceAbundance = 0.00, Settlement = CreateSettlement("Cupra", empire, 1, 6, 9, 0, 0, 3, 0, 0, 0, 0) },
-    new MechAge.Future.Region { Name = "Vina", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Vina", empire, 1, 3, 0, 2, 0, 1, 0, 0, 2, 1) },
-    new MechAge.Future.Region { Name = "Newfoundry", Size = 35, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Newfoundry", empire, 1, 11, 0, 10, 3, 1, 0, 4, 3, 1) },
-    new MechAge.Future.Region { Name = "Loom", Size = 15, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Loom", empire, 1, 5, 0, 2, 6, 1, 0, 0, 0, 0) },
-    new MechAge.Future.Region { Name = "Newgrain", Size = 22, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Newgrain", empire, 1, 7, 0, 7, 0, 1, 0, 3, 2, 1) },
-    new MechAge.Future.Region { Name = "Igna", Size = 40, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Igna", empire, 1, 13, 0, 12, 5, 2, 0, 1, 5, 1) },
-    new MechAge.Future.Region { Name = "Cervia", Size = 20, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Cervia", empire, 1, 6, 0, 0, 2, 2, 0, 1, 5, 2) },
-    new MechAge.Future.Region { Name = "Ferra", Size = 15, MineralsAbundance = 0.67, IceAbundance = 0.00, Settlement = CreateSettlement("Ferra", empire, 1, 5, 7, 0, 0, 2, 0, 0, 0, 0) },
-    new MechAge.Future.Region { Name = "Pallu", Size = 15, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Pallu", empire, 1, 5, 0, 0, 8, 1, 0, 0, 0, 0) },
-    new MechAge.Future.Region { Name = "Fotia", Size = 40, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Fotia", empire, 1, 13, 0, 12, 5, 1, 0, 0, 5, 2) },
-    new MechAge.Future.Region { Name = "Nero", Size = 15, MineralsAbundance = 0.00, IceAbundance = 0.33, Settlement = CreateSettlement("Nero", empire, 1, 5, 5, 2, 0, 1, 0, 0, 0, 1) },
-    new MechAge.Future.Region { Name = "Pani", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Pani", empire, 1, 3, 0, 2, 0, 1, 0, 0, 0, 0) },
-    new MechAge.Future.Region { Name = "Sunrest", Size = 40, MineralsAbundance = 0.67, IceAbundance = 0.00, Settlement = CreateSettlement("Sunrest", northernFederation, 1, 13, 10, 10, 3, 1, 1, 0, 0, 1) },
-    new MechAge.Future.Region { Name = "Tristold", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Tristold", northernFederation, 1, 3, 0, 2, 2, 1, 0, 0, 1, 0) },
-    new MechAge.Future.Region { Name = "Newfont", Size = 15, MineralsAbundance = 0.00, IceAbundance = 0.33, Settlement = CreateSettlement("Newfont", northernFederation, 1, 5, 6, 2, 0, 1, 0, 0, 0, 0) },
-    new MechAge.Future.Region { Name = "Northold", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Northold", northernFederation, 1, 3, 0, 2, 2, 1, 0, 0, 1, 0) },
-    new MechAge.Future.Region { Name = "Chana", Size = 35, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Chana", empire, 1, 11, 0, 10, 3, 2, 0, 2, 3, 1) },
-    new MechAge.Future.Region { Name = "Noyea", Size = 15, MineralsAbundance = 0.13, IceAbundance = 0.33, Settlement = CreateSettlement("Noyea", empire, 1, 5, 5, 2, 0, 1, 0, 0, 0, 1) },
-    new MechAge.Future.Region { Name = "Martea", Size = 15, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Martea", empire, 1, 5, 0, 3, 0, 1, 0, 0, 3, 1) },
-    new MechAge.Future.Region { Name = "Huila", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Huila", empire, 1, 3, 0, 2, 0, 1, 0, 0, 0, 1) },
-    new MechAge.Future.Region { Name = "Feroburg", Size = 40, MineralsAbundance = 0.67, IceAbundance = 0.00, Settlement = CreateSettlement("Feroburg", northernFederation, 1, 13, 10, 12, 1, 2, 0, 0, 0, 1) },
-    new MechAge.Future.Region { Name = "Pescaton", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Pescaton", northernFederation, 1, 3, 0, 5, 0, 1, 0, 0, 0, 0) },
-    new MechAge.Future.Region { Name = "Froston", Size = 7, MineralsAbundance = 0.00, IceAbundance = 0.67, Settlement = CreateSettlement("Froston", northernFederation, 1, 2, 3, 0, 0, 1, 0, 0, 0, 0) },
-    new MechAge.Future.Region { Name = "Egeburg", Size = 32, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Egeburg", northernFederation, 1, 10, 0, 5, 4, 1, 0, 2, 4, 4) },
-    new MechAge.Future.Region { Name = "Midton", Size = 7, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Midton", northernFederation, 1, 2, 0, 0, 1, 1, 0, 0, 2, 0) },
-    new MechAge.Future.Region { Name = "Petton", Size = 11, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Petton", northernFederation, 1, 3, 0, 2, 1, 1, 0, 0, 2, 0) },
-    new MechAge.Future.Region { Name = "Souton", Size = 9, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Souton", northernFederation, 1, 3, 0, 0, 1, 1, 0, 1, 2, 0) },
-    new MechAge.Future.Region { Name = "Burgton", Size = 13, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Burgton", northernFederation, 1, 4, 0, 0, 3, 1, 0, 1, 2, 1) },
-    new MechAge.Future.Region { Name = "Alhadaad", Size = 30, MineralsAbundance = 0.67, IceAbundance = 0.00, Settlement = CreateSettlement("Alhadaad", maezul, 1, 10, 10, 5, 1, 1, 1, 0, 0, 1) },
-    new MechAge.Future.Region { Name = "Alharis", Size = 13, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Alharis", maezul, 1, 4, 0, 3, 0, 1, 0, 1, 2, 1) },
-    new MechAge.Future.Region { Name = "Alnssaj", Size = 7, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Alnssaj", maezul, 1, 2, 0, 0, 3, 1, 0, 0, 0, 0) },
-    new MechAge.Future.Region { Name = "Alsayaad", Size = 30, MineralsAbundance = 0.00, IceAbundance = 1.00, Settlement = CreateSettlement("Alsayaad", maezul, 1, 10, 3, 7, 2, 1, 0, 1, 3, 2) },
-    new MechAge.Future.Region { Name = "Almawqid", Size = 9, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Almawqid", maezul, 1, 3, 0, 0, 1, 1, 0, 0, 3, 0) },
-    new MechAge.Future.Region { Name = "Almazarie", Size = 12, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Almazarie", maezul, 1, 4, 0, 5, 1, 1, 0, 0, 0, 0) },
+    new MechAge.Future.Region { Name = "Camina", Size = 60, MineralsAbundance = 0.33, IceAbundance = 1.00, Settlement = CreateSettlement("Camina", empire, 6, 25, 10, 0, 10, 1, 1, 0, 1, commercialDistrictCount: 6) },
+    new MechAge.Future.Region { Name = "Cupra", Size = 20, MineralsAbundance = 1.00, IceAbundance = 0.00, Settlement = CreateSettlement("Cupra", empire, 2, 11, 0, 0, 5, 0, 0, 0, 0, commercialDistrictCount: 2) },
+    new MechAge.Future.Region { Name = "Vina", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Vina", empire, 1, 0, 2, 2, 1, 0, 2, 0, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Newfoundry", Size = 35, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Newfoundry", empire, 4, 0, 10, 10, 1, 0, 0, 4, 1, commercialDistrictCount: 4) },
+    new MechAge.Future.Region { Name = "Loom", Size = 15, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Loom", empire, 2, 0, 2, 5, 1, 0, 0, 2, 1, commercialDistrictCount: 2) },
+    new MechAge.Future.Region { Name = "Newgrain", Size = 22, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Newgrain", empire, 2, 0, 8, 4, 1, 0, 0, 4, 1, commercialDistrictCount: 2) },
+    new MechAge.Future.Region { Name = "Igna", Size = 40, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Igna", empire, 4, 0, 12, 10, 2, 0, 1, 5, 2, commercialDistrictCount: 4) },
+    new MechAge.Future.Region { Name = "Cervia", Size = 20, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Cervia", empire, 2, 0, 0, 5, 2, 0, 3, 5, 1, commercialDistrictCount: 2) },
+    new MechAge.Future.Region { Name = "Ferra", Size = 15, MineralsAbundance = 0.67, IceAbundance = 0.00, Settlement = CreateSettlement("Ferra", empire, 2, 8, 0, 0, 3, 0, 0, 0, 0, commercialDistrictCount: 2) },
+    new MechAge.Future.Region { Name = "Pallu", Size = 15, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Pallu", empire, 2, 0, 0, 6, 1, 0, 3, 0, 1, commercialDistrictCount: 2) },
+    new MechAge.Future.Region { Name = "Fotia", Size = 40, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Fotia", empire, 4, 0, 12, 13, 1, 0, 0, 4, 2, commercialDistrictCount: 4) },
+    new MechAge.Future.Region { Name = "Nero", Size = 15, MineralsAbundance = 0.00, IceAbundance = 0.33, Settlement = CreateSettlement("Nero", empire, 2, 0, 3, 2, 1, 0, 3, 1, 1, commercialDistrictCount: 2) },
+    new MechAge.Future.Region { Name = "Pani", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Pani", empire, 1, 0, 2, 5, 1, 0, 0, 0, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Sunrest", Size = 40, MineralsAbundance = 0.67, IceAbundance = 0.00, Settlement = CreateSettlement("Sunrest", northernFederation, 4, 10, 10, 8, 1, 1, 0, 0, 2, commercialDistrictCount: 4) },
+    new MechAge.Future.Region { Name = "Tristold", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Tristold", northernFederation, 1, 0, 2, 4, 1, 0, 0, 1, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Newfont", Size = 15, MineralsAbundance = 0.00, IceAbundance = 0.33, Settlement = CreateSettlement("Newfont", northernFederation, 2, 6, 2, 0, 1, 0, 1, 0, 1, commercialDistrictCount: 2) },
+    new MechAge.Future.Region { Name = "Northold", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Northold", northernFederation, 1, 0, 2, 4, 1, 0, 0, 1, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Chana", Size = 35, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Chana", empire, 4, 0, 10, 10, 2, 0, 0, 3, 2, commercialDistrictCount: 4) },
+    new MechAge.Future.Region { Name = "Noyea", Size = 15, MineralsAbundance = 0.13, IceAbundance = 0.33, Settlement = CreateSettlement("Noyea", empire, 2, 0, 3, 2, 1, 0, 4, 0, 1, commercialDistrictCount: 2) },
+    new MechAge.Future.Region { Name = "Martea", Size = 15, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Martea", empire, 2, 0, 3, 3, 1, 0, 0, 3, 1, commercialDistrictCount: 2) },
+    new MechAge.Future.Region { Name = "Huila", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Huila", empire, 1, 0, 2, 5, 1, 0, 0, 0, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Feroburg", Size = 40, MineralsAbundance = 0.67, IceAbundance = 0.00, Settlement = CreateSettlement("Feroburg", northernFederation, 4, 10, 12, 3, 3, 0, 2, 0, 2, commercialDistrictCount: 4) },
+    new MechAge.Future.Region { Name = "Pescaton", Size = 10, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Pescaton", northernFederation, 1, 0, 5, 0, 1, 0, 2, 0, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Froston", Size = 7, MineralsAbundance = 0.00, IceAbundance = 0.67, Settlement = CreateSettlement("Froston", northernFederation, 1, 4, 0, 0, 1, 0, 0, 0, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Egeburg", Size = 32, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Egeburg", northernFederation, 3, 0, 6, 11, 1, 0, 3, 4, 1, commercialDistrictCount: 3) },
+    new MechAge.Future.Region { Name = "Midton", Size = 7, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Midton", northernFederation, 1, 0, 0, 2, 1, 0, 0, 2, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Petton", Size = 11, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Petton", northernFederation, 1, 0, 3, 2, 1, 0, 1, 2, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Souton", Size = 9, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Souton", northernFederation, 1, 0, 0, 2, 1, 0, 2, 2, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Burgton", Size = 13, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Burgton", northernFederation, 1, 0, 0, 6, 1, 0, 2, 2, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Alhadaad", Size = 30, MineralsAbundance = 0.67, IceAbundance = 0.00, Settlement = CreateSettlement("Alhadaad", maezul, 3, 9, 5, 6, 2, 1, 0, 0, 1, commercialDistrictCount: 3) },
+    new MechAge.Future.Region { Name = "Alharis", Size = 13, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Alharis", maezul, 1, 0, 3, 4, 1, 0, 1, 2, 1, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Alnssaj", Size = 7, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Alnssaj", maezul, 1, 0, 0, 3, 1, 0, 1, 0, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Alsayaad", Size = 30, MineralsAbundance = 0.00, IceAbundance = 1.00, Settlement = CreateSettlement("Alsayaad", maezul, 3, 3, 7, 6, 1, 0, 3, 2, 1, commercialDistrictCount: 3) },
+    new MechAge.Future.Region { Name = "Almawqid", Size = 9, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Almawqid", maezul, 1, 0, 0, 1, 1, 0, 2, 3, 0, commercialDistrictCount: 1) },
+    new MechAge.Future.Region { Name = "Almazarie", Size = 12, MineralsAbundance = 0.00, IceAbundance = 0.00, Settlement = CreateSettlement("Almazarie", maezul, 1, 0, 6, 1, 1, 0, 2, 0, 0, commercialDistrictCount: 1) },
     new MechAge.Future.Region { Name = "Cradle Orbit 01", Size = 160, MineralsAbundance = 0.00, IceAbundance = 0.00, Location = MechAge.Future.RegionLocation.Space },
     new MechAge.Future.Region { Name = "Cradle Orbit 02", Size = 160, MineralsAbundance = 0.00, IceAbundance = 0.00, Location = MechAge.Future.RegionLocation.Space },
     new MechAge.Future.Region { Name = "Cradle Orbit 03", Size = 160, MineralsAbundance = 0.00, IceAbundance = 0.00, Location = MechAge.Future.RegionLocation.Space },
@@ -284,47 +284,56 @@ foreach (var settlement in northernFederation.Settlements.Concat(empire.Settleme
     }
 }
 
-world.HistoryLogger.DebugPrint = false;
+world.HistoryLogger.DebugPrint = true;
 
-var allSettlements = northernFederation.Settlements.Concat(empire.Settlements).Concat(maezul.Settlements).ToList();
-
-for (var day = 0; day < 500; day++)
+var simulationTime = 2000;
+for (var day = 0; day < simulationTime; day++)
 {
     world.SimulateDay();
-    Console.WriteLine($"{day}, {northernFederation.EngineeringTechScore:F1}, {empire.EngineeringTechScore:F1}, {maezul.EngineeringTechScore:F1}");
+
+    if (day % 1000 == 0)
+    {
+        Console.WriteLine($"Day {day:N0}/{simulationTime:N0}");
+        foreach (var settlement in northernFederation.Settlements.Concat(empire.Settlements).Concat(maezul.Settlements))
+        {
+            Console.WriteLine($"{settlement.Name}: " +
+                $"Pops={settlement.Pops.Count}/{settlement.Infrastructure.Sum(infrastructure => infrastructure.Housing)}, " +
+                $"Unemployment={settlement.Pops.Count(pop => pop.Job == null)}, " +
+                $"Infrastructure={settlement.Infrastructure.Count}/{settlement.Size}, " +
+                $"Food={settlement.FoodStockpile:F2} ");
+        }
+    }
+    
+    //Console.WriteLine($"{day}, {northernFederation.EngineeringTechScore:F1}, {empire.EngineeringTechScore:F1}, {maezul.EngineeringTechScore:F1}");
 }
 
-foreach (var faction in world.Factions)
+//Console.WriteLine("Maezul settlement stockpiles:");
+//foreach (var settlement in maezul.Settlements)
+//{
+//    Console.WriteLine(
+//        $"{settlement.Name}: Food={settlement.FoodStockpile:F2}, "
+//        + $"ConsumerGoods={settlement.ConsumerGoodsStockpile:F2}, "
+//        + $"Water={settlement.WaterStockpile:F2}, "
+//        + $"Minerals={settlement.MineralsStockpile:F2}, "
+//        + $"Alloy={settlement.AlloyStockpile:F2}, "
+//        + $"Pops={settlement.Pops.Count}");
+//}
+
+Console.WriteLine("Technology scores:");
+foreach (var faction in new[] { northernFederation, empire, maezul })
 {
-    //Console.WriteLine($"{faction.Name} daily net production (excluding trade):");
-    //foreach (var resource in Enum.GetValues<TradeResource>())
-    //{
-    //    var netProduction = faction.Settlements
-    //        .Sum(settlement => settlement.NetDailyProduction[resource]);
-    //    Console.WriteLine($"{resource}: {netProduction:F2} per day");
-    //}
-
-    //Console.WriteLine($"{faction.Name} technology scores:");
-    //Console.WriteLine($"Physics: {faction.PhysicsTechScore:F2}");
-    //Console.WriteLine($"Life: {faction.LifeTechScore:F2}");
-    //Console.WriteLine($"Engineering: {faction.EngineeringTechScore:F2}");
-    //Console.WriteLine($"{faction.Settlements.Sum(s=>s.Pops.Count):N0} total population");
+    Console.WriteLine(
+        $"{faction.Name}: Physics={faction.PhysicsTechScore:F2}, "
+        + $"Life={faction.LifeTechScore:F2}, Engineering={faction.EngineeringTechScore:F2}");
 }
 
-foreach (var settlement in maezul.Settlements)
-{
-    var housingCapacity = (int)settlement.Infrastructure.Sum(infrastructure => infrastructure.Housing);
-    var housingFactor = Math.Clamp(housingCapacity / (double)settlement.Pops.Count, 0, 1);
-    //Console.WriteLine($"{settlement.Name}: {settlement.Pops.Count} {housingCapacity} {housingFactor} {settlement.Crowding}");
-}
-
+Console.WriteLine("Done");
 Console.ReadKey();
 
 MechAge.Future.SurfaceSettlement CreateSettlement(
     string name,
     MechAge.Future.Faction faction,
-    int colonyCoreCount,
-    int urbanDistrictCount,
+    int governmentDistrictCount,
     int extractionDistrictCount,
     int hydroponicsDistrictCount,
     int factoryDistrictCount,
@@ -332,19 +341,15 @@ MechAge.Future.SurfaceSettlement CreateSettlement(
     int spaceportCount,
     int technologyDistrictCount,
     int foundryDistrictCount,
-    int militaryDistrictCount)
+    int militaryDistrictCount,
+    int commercialDistrictCount = 0)
 {
     var settlement = new MechAge.Future.SurfaceSettlement { Name = name };
     faction.AddSettlement(settlement);
 
-    for (var i = 0; i < colonyCoreCount; i++)
+    for (var i = 0; i < governmentDistrictCount; i++)
     {
-        settlement.Infrastructure.Add(new ColonyCore());
-    }
-
-    for (var i = 0; i < urbanDistrictCount; i++)
-    {
-        settlement.Infrastructure.Add(new UrbanDistrict());
+        settlement.Infrastructure.Add(new GovernmentDistrict());
     }
 
     for (var i = 0; i < extractionDistrictCount; i++)
@@ -360,6 +365,11 @@ MechAge.Future.SurfaceSettlement CreateSettlement(
     for (var i = 0; i < factoryDistrictCount; i++)
     {
         settlement.Infrastructure.Add(new FactoryDistrict());
+    }
+
+    for (var i = 0; i < commercialDistrictCount; i++)
+    {
+        settlement.Infrastructure.Add(new CommercialDistrict());
     }
 
     for (var i = 0; i < tradeDistrictCount; i++)

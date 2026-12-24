@@ -8,8 +8,9 @@ internal sealed class TradeNetwork
     private readonly Settlement[] _settlements;
     private readonly Dictionary<Settlement, CelestialBody> _bodyBySettlement;
     private readonly Dictionary<Settlement, Planet> _planetBySettlement;
-    private readonly Dictionary<(Settlement Settlement, TradeResource Resource), double> _availableSurplus = [];
-    private readonly Dictionary<(Settlement Settlement, TradeResource Resource), double> _unmetNeed = [];
+    private readonly Dictionary<Region, CelestialBody> _bodyByRegion;
+    private readonly Dictionary<Region, Planet> _planetByRegion;
+    private readonly Dictionary<(Settlement Settlement, TradeResource Resource), double> _projectedStockpiles = [];
     private readonly Dictionary<Settlement, double> _availableGrowth;
     private readonly List<(Settlement Source, Settlement Destination, TradeResource Resource, double Amount)> _plannedResourceTransfers = [];
     private readonly List<(Settlement Source, Settlement Destination, double Amount)> _plannedGrowthTransfers = [];
@@ -27,18 +28,20 @@ internal sealed class TradeNetwork
         _settlements = settlementsByBody.Select(entry => entry.Settlement).ToArray();
         _bodyBySettlement = settlementsByBody.ToDictionary(entry => entry.Settlement, entry => entry.Body);
         _planetBySettlement = settlementsByBody.ToDictionary(entry => entry.Settlement, entry => entry.HostPlanet);
+        var regionsByBody = planets
+            .SelectMany(planet => new (CelestialBody Body, Planet HostPlanet)[] { (Body: planet, HostPlanet: planet) }
+                .Concat(planet.Moons.Select(moon => (Body: (CelestialBody)moon, HostPlanet: planet)))
+                .SelectMany(entry => entry.Body.Regions.Select(region => (region, entry.Body, entry.HostPlanet))))
+            .ToArray();
+        _bodyByRegion = regionsByBody.ToDictionary(entry => entry.region, entry => entry.Body);
+        _planetByRegion = regionsByBody.ToDictionary(entry => entry.region, entry => entry.HostPlanet);
         _availableGrowth = _settlements.ToDictionary(settlement => settlement, settlement => Math.Max(0, settlement.Growth));
 
         foreach (var settlement in _settlements)
         {
             foreach (var resource in Enum.GetValues<TradeResource>())
             {
-                var stockpile = GetStockpile(settlement, resource);
-                var difference = stockpile - Settlement.StartingStockpileAmount;
-                _availableSurplus[(settlement, resource)] = Math.Max(0, difference);
-                _unmetNeed[(settlement, resource)] = Math.Min(
-                    Math.Max(0, -difference),
-                    Math.Max(0, settlement.StockpileLimit - stockpile));
+                _projectedStockpiles[(settlement, resource)] = GetStockpile(settlement, resource);
             }
         }
     }
@@ -48,7 +51,12 @@ internal sealed class TradeNetwork
         var network = new TradeNetwork(planets);
         foreach (var source in network._settlements)
         {
-            foreach (var trader in source.Pops.Select(pop => pop.Job).OfType<ITraderJob>())
+            var traders = source.Pops
+                .Select(pop => pop.Job)
+                .OfType<ITraderJob>()
+                .OrderBy(trader => trader.Priority)
+                .ToArray();
+            foreach (var trader in traders)
             {
                 network.TradeFrom(source, trader);
             }
@@ -58,50 +66,102 @@ internal sealed class TradeNetwork
         return network;
     }
 
-    internal bool HasUnmetNeed(Settlement settlement, TradeResource resource)
+    internal bool HasRoomForResource(Settlement settlement, TradeResource resource)
     {
-        return _unmetNeed[(settlement, resource)] > 0;
+        return settlement.StockpileLimit > 0
+            && GetStockpilePercent(settlement, resource) < 1;
     }
 
-    internal bool HasUntradedReachableSurplus(Settlement destination, TradeResource resource)
+    internal bool HasReachableHigherStockpilePercent(Settlement destination, TradeResource resource)
     {
         ITraderJob[] traders = [new Trader(), new OrbitalTrader(), new SpaceTrader()];
         return _settlements.Any(source =>
-            _availableSurplus[(source, resource)] > 0
+            GetStockpilePercent(source, resource) > GetStockpilePercent(destination, resource)
             && traders.Any(trader => CanTradeBetween(source, destination, trader)));
+    }
+
+    internal bool HasTraderAbleToReach(Faction faction, Region region)
+    {
+        if (!_bodyByRegion.TryGetValue(region, out var destinationBody)
+            || !_planetByRegion.TryGetValue(region, out var destinationPlanet))
+        {
+            return false;
+        }
+
+        return _settlements
+            .Where(source => ReferenceEquals(source.Faction, faction))
+            .Any(source => source.Pops
+                .Select(pop => pop.Job)
+                .OfType<ITraderJob>()
+                .Any(trader => trader.CanTradeToRegion(
+                    region,
+                    ReferenceEquals(_bodyBySettlement[source], destinationBody),
+                    ReferenceEquals(_planetBySettlement[source], destinationPlanet))));
     }
 
     internal void TradeFrom(Settlement source, ITraderJob trader)
     {
+        var idlePopIndex = source.Pops.FindIndex(pop => pop.Job is null);
+        if (source.Crowding >= 1 && idlePopIndex >= 0)
+        {
+            var housing = source.Infrastructure.Sum(infrastructure => infrastructure.Housing);
+            var projectedCrowding = housing == 0 ? 1 : (source.Pops.Count - 1) / housing;
+            var hasEligibleDestination = _settlements.Any(destination =>
+                CanTradeBetween(source, destination, trader)
+                && destination.Crowding < projectedCrowding);
+
+            if (hasEligibleDestination)
+            {
+                source.Pops.RemoveAt(idlePopIndex);
+                source.Growth += 100;
+                _availableGrowth[source] += 100;
+            }
+        }
+
         Settlement? selectedDestination = null;
         TradeResource selectedResource = default;
         var selectedAmount = 0.0;
         var selectedGrowth = false;
+        var selectedPercentageDifference = 0.0;
 
         foreach (var resource in Enum.GetValues<TradeResource>())
         {
-            var surplus = _availableSurplus[(source, resource)];
-            if (surplus <= 0)
+            var sourceLimit = source.StockpileLimit;
+            if (sourceLimit <= 0 || _projectedStockpiles[(source, resource)] <= 0)
             {
                 continue;
             }
 
             foreach (var destination in _settlements)
             {
-                if (!CanTradeBetween(source, destination, trader))
+                var destinationLimit = destination.StockpileLimit;
+                if (!CanTradeBetween(source, destination, trader) || destinationLimit <= 0)
                 {
                     continue;
                 }
 
-                var need = _unmetNeed[(destination, resource)];
-                var amount = Math.Min(trader.DailyTradeCapacity, Math.Min(surplus, need));
-                if (amount > selectedAmount)
+                var sourceAmount = _projectedStockpiles[(source, resource)];
+                var destinationAmount = _projectedStockpiles[(destination, resource)];
+                var percentageDifference = sourceAmount / sourceLimit - destinationAmount / destinationLimit;
+                if (percentageDifference <= 0 || percentageDifference <= selectedPercentageDifference)
                 {
-                    selectedDestination = destination;
-                    selectedResource = resource;
-                    selectedAmount = amount;
-                    selectedGrowth = false;
+                    continue;
                 }
+
+                var amountToEqualize = percentageDifference / (1 / sourceLimit + 1 / destinationLimit);
+                var amount = Math.Min(
+                    trader.DailyTradeCapacity,
+                    Math.Min(sourceAmount, Math.Min(amountToEqualize, destinationLimit - destinationAmount)));
+                if (amount <= 0)
+                {
+                    continue;
+                }
+
+                selectedDestination = destination;
+                selectedResource = resource;
+                selectedAmount = amount;
+                selectedGrowth = false;
+                selectedPercentageDifference = percentageDifference;
             }
         }
 
@@ -122,6 +182,7 @@ internal sealed class TradeNetwork
                     selectedDestination = destination;
                     selectedAmount = amount;
                     selectedGrowth = true;
+                    selectedPercentageDifference = 0;
                 }
 
                 break;
@@ -140,8 +201,8 @@ internal sealed class TradeNetwork
         }
         else
         {
-            _availableSurplus[(source, selectedResource)] -= selectedAmount;
-            _unmetNeed[(selectedDestination, selectedResource)] -= selectedAmount;
+            _projectedStockpiles[(source, selectedResource)] -= selectedAmount;
+            _projectedStockpiles[(selectedDestination, selectedResource)] += selectedAmount;
             _plannedResourceTransfers.Add((source, selectedDestination, selectedResource, selectedAmount));
         }
     }
@@ -162,9 +223,8 @@ internal sealed class TradeNetwork
             {
                 var (infrastructure, trader) = createTraderInfrastructure();
                 var hasReachableNeed = Enum.GetValues<TradeResource>().Any(resource =>
-                    _availableSurplus[(source, resource)] > 0
-                    && _settlements.Any(destination =>
-                        _unmetNeed[(destination, resource)] > 0
+                    _settlements.Any(destination =>
+                        GetStockpilePercent(source, resource) > GetStockpilePercent(destination, resource)
                         && CanTradeBetween(source, destination, trader)));
                 if (hasReachableNeed)
                 {
@@ -175,6 +235,13 @@ internal sealed class TradeNetwork
         }
 
         return needs;
+    }
+
+    private double GetStockpilePercent(Settlement settlement, TradeResource resource)
+    {
+        return settlement.StockpileLimit <= 0
+            ? 0
+            : _projectedStockpiles[(settlement, resource)] / settlement.StockpileLimit;
     }
 
     private bool CanTradeBetween(Settlement source, Settlement destination, ITraderJob trader)

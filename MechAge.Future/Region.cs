@@ -11,7 +11,7 @@ public sealed class Region
     public Settlement? Settlement
     {
         get => _settlement;
-        init
+        set
         {
             _settlement?.SetRegion(null);
             _settlement = value;

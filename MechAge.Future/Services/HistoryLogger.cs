@@ -16,6 +16,12 @@ public sealed record InfrastructureConstructionCompletedEvent(
     string? FactionName,
     string InfrastructureType) : HistoricalEvent(Day);
 
+public sealed record SettlementFoundedEvent(
+    long Day,
+    string SettlementName,
+    string FactionName,
+    string RegionName) : HistoricalEvent(Day);
+
 public sealed class HistoryLogger
 {
     private readonly List<HistoricalEvent> _events = [];
@@ -30,6 +36,19 @@ public sealed class HistoryLogger
     public bool DebugPrint { get; set; }
 
     internal long CurrentDay { get; set; }
+
+    internal void RecordSettlementFounded(string settlementName, string factionName, string regionName)
+    {
+        var foundedEvent = new SettlementFoundedEvent(CurrentDay, settlementName, factionName, regionName);
+        _events.Add(foundedEvent);
+
+        if (DebugPrint)
+        {
+            Console.WriteLine(
+                $"Day {foundedEvent.Day}: {foundedEvent.FactionName} founded {foundedEvent.SettlementName} "
+                + $"in {foundedEvent.RegionName}.");
+        }
+    }
 
     internal void RecordInfrastructureConstructionStarted(
         string settlementName,

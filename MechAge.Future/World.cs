@@ -56,6 +56,11 @@ public sealed class World
                 tradeCapacityNeeds.TryGetValue(settlement, out var tradeInfrastructure);
                 TryBuildInfrastructure(settlement, tradeInfrastructure, tradeNetwork);
             }
+
+            foreach (var faction in Factions)
+            {
+                TryFoundOrbitalOutpost(faction, star, tradeNetwork);
+            }
         }
 
         foreach (var faction in Factions)
@@ -85,20 +90,23 @@ public sealed class World
             settlement.ResetDailyResourceShortfalls();
             var startingStockpiles = Enum.GetValues<TradeResource>()
                 .ToDictionary(resource => resource, resource => TradeNetwork.GetStockpile(settlement, resource));
-            if (settlement.Pops.Count == 0)
-            {
-                continue;
-            }
-
+            
             var unrecycledWaterFraction = 1 - Math.Clamp(settlement.Faction?.RecyclingTechnology ?? 0, 0, 1);
             var foodRequired = settlement.Pops.Count * Pop.FoodConsumptionCubicMetersPerDay;
+            var consumerGoodsRequired = settlement.Pops.Count * Pop.ConsumerGoodsConsumptionPerDay;
             var waterRequired = settlement.Pops.Count
                 * Pop.WaterConsumptionCubicMetersPerDay
                 * unrecycledWaterFraction;
             var foodConsumed = Math.Min(Math.Max(0, settlement.FoodStockpile), foodRequired);
+            var consumerGoodsConsumed = Math.Min(Math.Max(0, settlement.ConsumerGoodsStockpile), consumerGoodsRequired);
             var waterConsumed = Math.Min(Math.Max(0, settlement.WaterStockpile), waterRequired);
             settlement.FoodStockpile = Math.Max(0, settlement.FoodStockpile - foodConsumed);
+            settlement.ConsumerGoodsStockpile = Math.Max(0, settlement.ConsumerGoodsStockpile - consumerGoodsConsumed);
             settlement.WaterStockpile = Math.Max(0, settlement.WaterStockpile - waterConsumed);
+            if (consumerGoodsConsumed < consumerGoodsRequired)
+            {
+                settlement.RecordDailyResourceShortfall(TradeResource.ConsumerGoods);
+            }
             if (foodConsumed < foodRequired)
             {
                 settlement.RecordDailyResourceShortfall(TradeResource.Food);
@@ -156,7 +164,11 @@ public sealed class World
                     TradeNetwork.GetStockpile(settlement, resource) - startingStockpiles[resource]);
             }
 
-            var happiness = Math.Clamp(totalAmenitiesProduction / settlement.Pops.Count, 0, 1);
+            var amenitiesHappiness = Math.Clamp(totalAmenitiesProduction / settlement.Pops.Count, 0, 1);
+            var consumerGoodsHappiness = consumerGoodsRequired == 0
+                ? 1
+                : consumerGoodsConsumed / consumerGoodsRequired;
+            var happiness = 0.5 * amenitiesHappiness + 0.5 * consumerGoodsHappiness;
             var housingFactor = Math.Clamp(1 - settlement.Crowding, 0, 1);
             var growthIncrease = Math.Clamp(settlement.FoodStockpile / settlement.Pops.Count, 0, 1) * housingFactor;
 
@@ -192,6 +204,43 @@ public sealed class World
 
     }
 
+    private void TryFoundOrbitalOutpost(Faction faction, Star star, TradeNetwork tradeNetwork)
+    {
+        if (faction.Settlements.Count == 0
+            || faction.PhysicsTechScore < 1
+            || faction.EngineeringTechScore < 1
+            || faction.Settlements.Any(settlement => settlement.Crowding <= 0.9)
+            || faction.Settlements.Any(settlement => settlement.Infrastructure.Count < settlement.Size))
+        {
+            return;
+        }
+
+        var region = star.Planets
+            .SelectMany(planet => new CelestialBody[] { planet }.Concat(planet.Moons))
+            .SelectMany(body => body.Regions)
+            .FirstOrDefault(region => region.Settlement is null
+                && region.Location == RegionLocation.Space
+                && tradeNetwork.HasTraderAbleToReach(faction, region));
+        if (region is null)
+        {
+            return;
+        }
+
+        var outpost = new OrbitalOutpost
+        {
+            Name = $"{region.Name} Outpost",
+            FoodStockpile = 0,
+            ConsumerGoodsStockpile = 0,
+            WaterStockpile = 0,
+            MineralsStockpile = 0,
+            AlloyStockpile = 0
+        };
+        region.Settlement = outpost;
+        faction.AddSettlement(outpost);
+        outpost.SetHistoryLogger(HistoryLogger);
+        HistoryLogger.RecordSettlementFounded(outpost.Name, faction.Name, region.Name);
+    }
+
     private static void AssignIdlePopsToJobs(Settlement settlement)
     {
         var availableJobs = settlement.Infrastructure
@@ -218,17 +267,31 @@ public sealed class World
     {
         var idlePopulation = settlement.Pops.Count(pop => pop.Job is null);
         var activeConstructionCount = settlement.Infrastructure.Count(infrastructure => infrastructure.IsUnderConstruction);
-        if (settlement.Infrastructure.Count >= settlement.Size || idlePopulation <= activeConstructionCount)
+        var isEmptySettlement = settlement.Pops.Count == 0 && settlement.Infrastructure.Count == 0;
+        if (settlement.Infrastructure.Count >= settlement.Size
+            || (!isEmptySettlement && idlePopulation <= activeConstructionCount))
         {
             return;
         }
 
-        var urbanDistrictUnderConstruction = settlement.Infrastructure
+        var technologyDistrictUnderConstruction = settlement.Infrastructure
             .OfType<InfrastructureUnderConstruction>()
-            .Any(construction => construction.Infrastructure is UrbanDistrict);
-        if (settlement.Crowding > 0.9
-            && !urbanDistrictUnderConstruction
-            && settlement.TryConstruct(new UrbanDistrict()))
+            .Any(construction => construction.Infrastructure is TechnologyDistrict);
+        if (!isEmptySettlement
+            && settlement.Crowding > 0.9
+            && settlement.DailyResourceShortfalls.Count == 0
+            && !technologyDistrictUnderConstruction
+            && settlement.TryConstruct(new TechnologyDistrict()))
+        {
+            return;
+        }
+
+        var governmentDistrictUnderConstruction = settlement.Infrastructure
+            .OfType<InfrastructureUnderConstruction>()
+            .Any(construction => construction.Infrastructure is GovernmentDistrict);
+        if ((isEmptySettlement || settlement.Crowding > 0.9)
+            && !governmentDistrictUnderConstruction
+            && settlement.TryConstruct(new GovernmentDistrict()))
         {
             return;
         }
@@ -236,8 +299,8 @@ public sealed class World
         foreach (var resource in Enum.GetValues<TradeResource>()
             .Where(resource => (settlement.NetDailyProduction[resource] < 0
                     || settlement.DailyResourceShortfalls.Contains(resource))
-                && tradeNetwork.HasUnmetNeed(settlement, resource)
-                && !tradeNetwork.HasUntradedReachableSurplus(settlement, resource))
+                && tradeNetwork.HasRoomForResource(settlement, resource)
+                && !tradeNetwork.HasReachableHigherStockpilePercent(settlement, resource))
             .OrderBy(resource => settlement.NetDailyProduction[resource]))
         {
             ISettlementInfrastructure? infrastructure = resource switch

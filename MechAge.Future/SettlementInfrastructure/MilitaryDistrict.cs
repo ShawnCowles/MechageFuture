@@ -5,7 +5,7 @@ namespace MechAge.Future.SettlementInfrastructure;
 public sealed class MilitaryDistrict : ISettlementInfrastructure
 {
     public string Name => "Military District";
-    public double Housing => 0;
+    public double Housing => 10;
     public double StockpileLimit => 200;
     public int ConstructionDays => 1250;
     public double MineralConstructionCost => 500;
