@@ -5,6 +5,7 @@ namespace MechAge.Future.PopJobs;
 public interface IPopJob
 {
     string Name { get; }
+    int Priority { get; }
     Pop? AssignedPop { get; set; }
     double FoodConsumption { get; }
     double ConsumerGoodsConsumption { get; }

@@ -5,7 +5,7 @@ namespace MechAge.Future.PopJobs;
 public sealed class Trader : ITraderJob
 {
     public string Name => "Trader";
-    public int Priority => 0;
+    public int Priority => 3;
     public double DailyTradeCapacity => 40;
     public Pop? AssignedPop { get; set; }
     public double FoodConsumption => 0;

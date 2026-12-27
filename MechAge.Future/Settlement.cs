@@ -39,6 +39,84 @@ public abstract class Settlement
 
     internal IReadOnlySet<TradeResource> DailyResourceShortfalls => _dailyResourceShortfalls;
 
+    internal void AssignJobs()
+    {
+        var jobs = Infrastructure
+            .Where(infrastructure => !infrastructure.IsUnderConstruction)
+            .SelectMany(infrastructure => infrastructure.Jobs)
+            .ToArray();
+        var vacancies = new PriorityQueue<IPopJob, (int Priority, int Order)>();
+        var order = 0;
+        foreach (var job in jobs.Where(job => job.AssignedPop is null))
+        {
+            vacancies.Enqueue(job, (job.Priority, order++));
+        }
+
+        if (vacancies.Count == 0)
+        {
+            return;
+        }
+
+        var availableJobs = jobs.ToHashSet();
+        var unemployed = new Queue<Pop>(Pops.Where(pop => pop.Job is null));
+        var employed = new Queue<Pop>(Pops.Where(pop => pop.Job is not null)
+            .OrderByDescending(pop => pop.Job!.Priority));
+        while (vacancies.TryDequeue(out var job, out _))
+        {
+            Pop pop;
+            if (unemployed.TryDequeue(out var idlePop))
+            {
+                pop = idlePop;
+            }
+            else if (employed.TryPeek(out var employedPop) && employedPop.Job!.Priority > job.Priority)
+            {
+                pop = employed.Dequeue();
+            }
+            else
+            {
+                break;
+            }
+
+            var previousJob = pop.Job;
+            pop.Job = job;
+            if (previousJob is not null && availableJobs.Contains(previousJob))
+            {
+                vacancies.Enqueue(previousJob, (previousJob.Priority, order++));
+            }
+        }
+    }
+
+    internal Dictionary<TradeResource, double> CalculateNetResourceProduction()
+    {
+        var netProduction = Enum.GetValues<TradeResource>()
+            .ToDictionary(resource => resource, _ => 0.0);
+        var unrecycledWaterFraction = 1 - Math.Clamp(Faction?.RecyclingTechnology ?? 0, 0, 1);
+
+        var popCount = Pops.Count;
+        netProduction[TradeResource.Food] -= popCount * Pop.FoodConsumptionCubicMetersPerDay;
+        netProduction[TradeResource.ConsumerGoods] -= popCount * Pop.ConsumerGoodsConsumptionPerDay;
+        netProduction[TradeResource.Water] -= popCount
+            * Pop.WaterConsumptionCubicMetersPerDay
+            * unrecycledWaterFraction;
+
+        foreach (var job in Infrastructure
+            .SelectMany(infrastructure => infrastructure is InfrastructureUnderConstruction construction
+                ? construction.Infrastructure.Jobs
+                : infrastructure.Jobs))
+        {
+            netProduction[TradeResource.Food] += job.FoodProduction - job.FoodConsumption;
+            netProduction[TradeResource.ConsumerGoods] +=
+                job.ConsumerGoodsProduction - job.ConsumerGoodsConsumption;
+            netProduction[TradeResource.Water] += job.WaterProduction * (Region?.IceAbundance ?? 0)
+                - job.WaterConsumption * unrecycledWaterFraction;
+            netProduction[TradeResource.Minerals] +=
+                job.MineralsProduction * (Region?.MineralsAbundance ?? 0) - job.MineralsConsumption;
+            netProduction[TradeResource.Alloy] += job.AlloyProduction - job.AlloyConsumption;
+        }
+
+        return netProduction;
+    }
+
     public bool TryConstruct(ISettlementInfrastructure infrastructure)
     {
         ArgumentNullException.ThrowIfNull(infrastructure);

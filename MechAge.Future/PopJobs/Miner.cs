@@ -8,6 +8,7 @@ public sealed class Miner : IPopJob
     public const double DailyResourceProductionCubicMeters = 10;
 
     public string Name => "Miner";
+    public int Priority => 0;
     public Pop? AssignedPop { get; set; }
     public double FoodConsumption => 0;
     public double ConsumerGoodsConsumption => 0;

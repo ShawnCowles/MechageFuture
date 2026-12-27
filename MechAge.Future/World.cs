@@ -7,6 +7,22 @@ namespace MechAge.Future;
 
 public sealed class World
 {
+    private static readonly InfrastructureType[] InfrastructureTypes =
+    [
+        new TechnologyDistrictType(),
+        new GovernmentDistrictType(),
+        new HydroponicsDistrictType(),
+        new FactoryDistrictType(),
+        new ExtractionDistrictType(),
+        new FoundryDistrictType(),
+        new CommercialDistrictType(),
+        new MilitaryDistrictType(),
+        new TradeDistrictType(),
+        new SpaceportType(),
+        new SpaceTradeDistrictType()
+    ];
+    public Dictionary<Faction, IReadOnlyDictionary<TradeResource, double>> FactionNetResourceProduction { get; private set; } = new();
+
     public List<Star> Stars { get; } = [];
     public List<Faction> Factions { get; } = [];
     public long Day { get; private set; }
@@ -51,10 +67,14 @@ public sealed class World
                 .Cast<Settlement>()
                 .Distinct();
 
+            FactionNetResourceProduction = Factions.ToDictionary(
+                faction => faction,
+                faction => (IReadOnlyDictionary<TradeResource, double>)CalculateFactionNetResourceProduction(faction));
+
             foreach (var settlement in settlements)
             {
                 tradeCapacityNeeds.TryGetValue(settlement, out var tradeInfrastructure);
-                TryBuildInfrastructure(settlement, tradeInfrastructure, tradeNetwork);
+                TryBuildInfrastructure(settlement, tradeInfrastructure, tradeNetwork, FactionNetResourceProduction);
             }
 
             foreach (var faction in Factions)
@@ -71,6 +91,23 @@ public sealed class World
         Day++;
     }
 
+    private static Dictionary<TradeResource, double> CalculateFactionNetResourceProduction(Faction faction)
+    {
+        var netProduction = Enum.GetValues<TradeResource>()
+            .ToDictionary(resource => resource, _ => 0.0);
+
+        foreach (var settlement in faction.Settlements)
+        {
+            var settlementNetProduction = settlement.CalculateNetResourceProduction();
+            foreach (var resource in Enum.GetValues<TradeResource>())
+            {
+                netProduction[resource] += settlementNetProduction[resource];
+            }
+        }
+
+        return netProduction;
+    }
+
     private static void SimulateBody(CelestialBody body)
     {
         foreach (var region in body.Regions)
@@ -81,10 +118,8 @@ public sealed class World
                 continue;
             }
 
-            if (settlement.AdvanceConstruction())
-            {
-                AssignIdlePopsToJobs(settlement);
-            }
+            settlement.AdvanceConstruction();
+            settlement.AssignJobs();
 
             settlement.ResetNetDailyProduction();
             settlement.ResetDailyResourceShortfalls();
@@ -164,13 +199,17 @@ public sealed class World
                     TradeNetwork.GetStockpile(settlement, resource) - startingStockpiles[resource]);
             }
 
-            var amenitiesHappiness = Math.Clamp(totalAmenitiesProduction / settlement.Pops.Count, 0, 1);
+            var amenitiesHappiness = settlement.Pops.Count == 0
+                ? 1
+                : Math.Clamp(totalAmenitiesProduction / settlement.Pops.Count, 0, 1);
             var consumerGoodsHappiness = consumerGoodsRequired == 0
                 ? 1
                 : consumerGoodsConsumed / consumerGoodsRequired;
             var happiness = 0.5 * amenitiesHappiness + 0.5 * consumerGoodsHappiness;
             var housingFactor = Math.Clamp(1 - settlement.Crowding, 0, 1);
-            var growthIncrease = Math.Clamp(settlement.FoodStockpile / settlement.Pops.Count, 0, 1) * housingFactor;
+            var growthIncrease = settlement.Pops.Count == 0
+                ? 0
+                : Math.Clamp(settlement.FoodStockpile / settlement.Pops.Count, 0, 1) * housingFactor;
 
             foreach (var pop in settlement.Pops)
             {
@@ -178,19 +217,12 @@ public sealed class World
             }
 
             settlement.Growth += growthIncrease * settlement.Pops.Count * Pop.IdealGrowthPerDay;
+            var populationChanged = false;
             while (settlement.Growth >= 100)
             {
                 settlement.Growth -= 100;
-                var newPop = new Pop();
-                var availableJob = settlement.Infrastructure
-                    .SelectMany(infrastructure => infrastructure.Jobs)
-                    .FirstOrDefault(job => job.AssignedPop is null);
-                if (availableJob is not null)
-                {
-                    newPop.Job = availableJob;
-                }
-
-                settlement.Pops.Add(newPop);
+                settlement.Pops.Add(new Pop());
+                populationChanged = true;
             }
 
             while (settlement.Growth <= -100 && settlement.Pops.Count > 0)
@@ -199,6 +231,12 @@ public sealed class World
                 var popToRemove = settlement.Pops[^1];
                 popToRemove.Job = null;
                 settlement.Pops.RemoveAt(settlement.Pops.Count - 1);
+                populationChanged = true;
+            }
+
+            if (populationChanged)
+            {
+                settlement.AssignJobs();
             }
         }
 
@@ -241,87 +279,34 @@ public sealed class World
         HistoryLogger.RecordSettlementFounded(outpost.Name, faction.Name, region.Name);
     }
 
-    private static void AssignIdlePopsToJobs(Settlement settlement)
-    {
-        var availableJobs = settlement.Infrastructure
-            .Where(infrastructure => !infrastructure.IsUnderConstruction)
-            .SelectMany(infrastructure => infrastructure.Jobs)
-            .Where(job => job.AssignedPop is null)
-            .GetEnumerator();
-
-        foreach (var pop in settlement.Pops.Where(pop => pop.Job is null))
-        {
-            if (!availableJobs.MoveNext())
-            {
-                break;
-            }
-
-            pop.Job = availableJobs.Current;
-        }
-    }
-
     private static void TryBuildInfrastructure(
         Settlement settlement,
         ISettlementInfrastructure? tradeInfrastructure,
-        TradeNetwork tradeNetwork)
+        TradeNetwork tradeNetwork,
+        Dictionary<Faction, IReadOnlyDictionary<TradeResource, double>> factionNetResourceProduction)
     {
-        var idlePopulation = settlement.Pops.Count(pop => pop.Job is null);
-        var activeConstructionCount = settlement.Infrastructure.Count(infrastructure => infrastructure.IsUnderConstruction);
-        var isEmptySettlement = settlement.Pops.Count == 0 && settlement.Infrastructure.Count == 0;
         if (settlement.Infrastructure.Count >= settlement.Size
-            || (!isEmptySettlement && idlePopulation <= activeConstructionCount))
+            || settlement.Crowding < 0.9
+            || settlement.Infrastructure.Any(infrastructure => infrastructure.IsUnderConstruction))
         {
             return;
         }
 
-        var technologyDistrictUnderConstruction = settlement.Infrastructure
-            .OfType<InfrastructureUnderConstruction>()
-            .Any(construction => construction.Infrastructure is TechnologyDistrict);
-        if (!isEmptySettlement
-            && settlement.Crowding > 0.9
-            && settlement.DailyResourceShortfalls.Count == 0
-            && !technologyDistrictUnderConstruction
-            && settlement.TryConstruct(new TechnologyDistrict()))
+        if (settlement.Region is not { } region)
         {
             return;
         }
 
-        var governmentDistrictUnderConstruction = settlement.Infrastructure
-            .OfType<InfrastructureUnderConstruction>()
-            .Any(construction => construction.Infrastructure is GovernmentDistrict);
-        if ((isEmptySettlement || settlement.Crowding > 0.9)
-            && !governmentDistrictUnderConstruction
-            && settlement.TryConstruct(new GovernmentDistrict()))
-        {
-            return;
-        }
+        var infrastructureToBuild = InfrastructureTypes
+            .OrderBy(t => t.Priority)
+            .Where(t => t.MeetsTechnologyRequirements(settlement.Faction))
+            .Where(t => t.CanBeBuiltHere(region))
+            .Where(t => t.ShouldBeBuilt(settlement, region, tradeInfrastructure, tradeNetwork))
+            .FirstOrDefault();
 
-        foreach (var resource in Enum.GetValues<TradeResource>()
-            .Where(resource => (settlement.NetDailyProduction[resource] < 0
-                    || settlement.DailyResourceShortfalls.Contains(resource))
-                && tradeNetwork.HasRoomForResource(settlement, resource)
-                && !tradeNetwork.HasReachableHigherStockpilePercent(settlement, resource))
-            .OrderBy(resource => settlement.NetDailyProduction[resource]))
+        if(infrastructureToBuild != null)
         {
-            ISettlementInfrastructure? infrastructure = resource switch
-            {
-                TradeResource.Food => new HydroponicsDistrict(),
-                TradeResource.ConsumerGoods => new FactoryDistrict(),
-                TradeResource.Water when settlement.Region?.IceAbundance > 0 => new ExtractionDistrict(),
-                TradeResource.Minerals when settlement.Region?.MineralsAbundance > 0 => new ExtractionDistrict(),
-                TradeResource.Alloy => new FoundryDistrict(),
-                _ => null
-            };
-
-            if (infrastructure is not null && settlement.TryConstruct(infrastructure))
-            {
-                return;
-            }
-        }
-
-        if (tradeInfrastructure is not null)
-        {
-            settlement.TryConstruct(tradeInfrastructure);
+            settlement.TryConstruct(infrastructureToBuild.CreateInfrastructure());
         }
     }
 

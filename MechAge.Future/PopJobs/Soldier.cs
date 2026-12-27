@@ -3,6 +3,7 @@ namespace MechAge.Future.PopJobs;
 public sealed class Soldier : IPopJob
 {
     public string Name => "Soldier";
+    public int Priority => 9;
     public Pop? AssignedPop { get; set; }
     public double FoodConsumption => 0;
     public double ConsumerGoodsConsumption => 0;

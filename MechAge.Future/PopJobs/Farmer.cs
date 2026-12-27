@@ -9,6 +9,7 @@ public sealed class Farmer : IPopJob
     public const double DailyWaterConsumptionCubicMeters = 5;
 
     public string Name => "Farmer";
+    public int Priority => 1;
     public Pop? AssignedPop { get; set; }
     public double FoodConsumption => 0;
     public double ConsumerGoodsConsumption => 0;
