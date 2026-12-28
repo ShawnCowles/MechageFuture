@@ -5,7 +5,7 @@ namespace MechAge.Future.SettlementInfrastructure;
 
 public class BasicFactoryDistrictType : DistrictType
 {
-    public override int BuildPriority => 0;
+    public override int BuildPriority => 2;
     public override double TechnologyScoreRequirement => 0;
     public override double IndustryConstructionCost => 200;
     public override int ConstructionDays => 200;
@@ -61,6 +61,11 @@ public class BasicFactoryDistrict : IDistrict
         }
 
         return 0;
+    }
+
+    public double GetIdealConsumption(EconomicResource resource, Region region)
+    {
+        return resource == EconomicResource.Industry ? 1 : 0;
     }
 
     public double GetProduction(EconomicResource resource, Settlement settlement)

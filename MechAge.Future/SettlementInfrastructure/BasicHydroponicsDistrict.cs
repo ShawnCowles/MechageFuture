@@ -66,6 +66,11 @@ namespace MechAge.Future.SettlementInfrastructure
             return 0;
         }
 
+        public double GetIdealConsumption(EconomicResource resource, Region region)
+        {
+            return resource == EconomicResource.Industry ? 1 : 0;
+        }
+
         public double GetProduction(EconomicResource resource, Settlement settlement)
         {
             if (resource == EconomicResource.Agriculture)

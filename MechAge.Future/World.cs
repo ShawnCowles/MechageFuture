@@ -27,11 +27,11 @@ public sealed class World
                     .Where(s => s is not null)
                     .ToArray();
 
-                SimulateBody(planet);
+                SimulateBody(planet, HistoryLogger);
 
                 foreach (var moon in planet.Moons)
                 {
-                    SimulateBody(moon);
+                    SimulateBody(moon, HistoryLogger);
                 }
             }
 
@@ -45,7 +45,7 @@ public sealed class World
         }
     }
 
-    private static void SimulateBody(CelestialBody body)
+    private static void SimulateBody(CelestialBody body, HistoryLogger historyLogger)
     {
         var allSettlements = body.Regions
             .Select(region => region.Settlement)
@@ -54,6 +54,7 @@ public sealed class World
 
         foreach(var settlement in allSettlements)
         {
+            settlement.HistoryLogger = historyLogger;
             settlement.SimulateDay(allSettlements.Where(s => s != settlement));
         }
     }

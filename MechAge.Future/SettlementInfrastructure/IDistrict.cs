@@ -17,4 +17,5 @@ public interface IDistrict
     double GetProduction(EconomicResource resource, Settlement settlement);
     double GetConsumption(EconomicResource resource, Settlement settlement);
     double GetIdealProduction(EconomicResource resource, Region region);
+    double GetIdealConsumption(EconomicResource resource, Region region);
 }

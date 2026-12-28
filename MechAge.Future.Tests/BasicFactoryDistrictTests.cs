@@ -15,7 +15,7 @@ public sealed class BasicFactoryDistrictTests
         Assert.AreEqual(200, districtType.IndustryConstructionCost);
         Assert.AreEqual(200, districtType.ConstructionDays);
         Assert.AreEqual(0, districtType.TechnologyScoreRequirement);
-        Assert.AreEqual(0, districtType.BuildPriority);
+        Assert.AreEqual(2, districtType.BuildPriority);
     }
 
     [TestMethod]
@@ -76,6 +76,7 @@ public sealed class BasicFactoryDistrictTests
         Assert.AreEqual(0, district.Squalor);
         Assert.AreEqual(0, district.Sickness);
         Assert.AreEqual(1, district.GetConsumption(EconomicResource.Industry, settlement));
+        Assert.AreEqual(1, district.GetIdealConsumption(EconomicResource.Industry, region));
         Assert.AreEqual(0, district.GetConsumption(EconomicResource.Agriculture, settlement));
         Assert.AreEqual(4, district.GetProduction(EconomicResource.Industry, settlement));
         Assert.AreEqual(5, district.GetIdealProduction(EconomicResource.Industry, region));

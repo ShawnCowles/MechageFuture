@@ -15,7 +15,7 @@ public sealed class BasicHousingDistrictTests
         Assert.AreEqual(100, districtType.IndustryConstructionCost);
         Assert.AreEqual(200, districtType.ConstructionDays);
         Assert.AreEqual(0, districtType.TechnologyScoreRequirement);
-        Assert.AreEqual(0, districtType.BuildPriority);
+        Assert.AreEqual(1, districtType.BuildPriority);
     }
 
     [TestMethod]
@@ -38,15 +38,15 @@ public sealed class BasicHousingDistrictTests
     }
 
     [TestMethod]
-    public void DistrictType_ShouldBeBuiltWhenHousingIsBelow90PercentOfPopulation()
+    public void DistrictType_ShouldBeBuiltWhen90PercentOfHousingIsBelowPopulation()
     {
         var districtType = new BasicHousingDistrictType();
         var settlement = new SurfaceSettlement { Name = "Test Settlement", Population = 1000 };
 
-        settlement.Housing = 899;
+        settlement.Housing = 1111;
         Assert.IsTrue(districtType.ShouldBeBuilt(settlement));
 
-        settlement.Housing = 900;
+        settlement.Housing = 1112;
         Assert.IsFalse(districtType.ShouldBeBuilt(settlement));
     }
 
@@ -63,6 +63,7 @@ public sealed class BasicHousingDistrictTests
         Assert.AreEqual(0, district.Squalor);
         Assert.AreEqual(0, district.Sickness);
         Assert.AreEqual(1, district.GetConsumption(EconomicResource.Industry, settlement));
+        Assert.AreEqual(1, district.GetIdealConsumption(EconomicResource.Industry, new Region { Name = "Test" }));
         Assert.AreEqual(0, district.GetConsumption(EconomicResource.Agriculture, settlement));
         Assert.AreEqual(0, district.GetProduction(EconomicResource.Industry, settlement));
         Assert.AreEqual(0, district.GetIdealProduction(EconomicResource.Industry, new Region { Name = "Test" }));

@@ -4,16 +4,12 @@ world.HistoryLogger.DebugPrint = true;
 
 var faction = worldSetup.VanZandt;
 
-// start with 500 pops, no districts, see what happens
-// then setup van zant with housing and agriculture districts and see how it grows
-
-
-var simulationTime = 100;
+var simulationTime = 100000;
 for (var day = 0; day < simulationTime; day++)
 {
     world.SimulateDay();
 
-    if (day % 1 == 0)
+    if (day % 1000 == 0)
     {
         Console.WriteLine($"Day {day:N0}/{simulationTime:N0}");
 
@@ -28,12 +24,13 @@ for (var day = 0; day < simulationTime; day++)
                 $"Discontent={settlement.Discontent:F2}, " +
                 $"Growth={settlement.Growth:F2}, " +
                 $"Workforce={settlement.Workforce:F2}, " +
-                $"WorkforcePercent={settlement.WorkforcePercent:P2}");
+                $"WorkforcePercent={settlement.WorkforcePercent:P2}, " +
+                $"Districts={settlement.Districts.Count}/{settlement.Size}");
             Console.WriteLine(
-                $"Ind={settlement.IndustryStockpile:F2}, " +
-                $"Agri={settlement.AgricultureStockpile:F2}, " +
-                $"Com={settlement.CommerceStockpile:F2}, " +
-                $"Tech={settlement.TechStockpile:F2}");
+                $"Ind={settlement.IndustryStockpile:F2} ({settlement.IdealNetProduction[MechAge.Future.EconomicResource.Industry]:F2}), " +
+                $"Agri={settlement.AgricultureStockpile:F2} ({settlement.IdealNetProduction[MechAge.Future.EconomicResource.Agriculture]:F2}), " +
+                $"Com={settlement.CommerceStockpile:F2} ({settlement.IdealNetProduction[MechAge.Future.EconomicResource.Commerce]:F2}), " +
+                $"Tech={settlement.TechStockpile:F2} ({settlement.IdealNetProduction[MechAge.Future.EconomicResource.Tech]:F2})");
 
 
         }
