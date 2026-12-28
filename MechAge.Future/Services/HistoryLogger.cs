@@ -4,17 +4,17 @@ namespace MechAge.Future.Services;
 
 public abstract record HistoricalEvent(long Day);
 
-public sealed record InfrastructureConstructionStartedEvent(
+public sealed record DistrictConstructionStartedEvent(
     long Day,
     string SettlementName,
     string? FactionName,
-    string InfrastructureType) : HistoricalEvent(Day);
+    string DistrictType) : HistoricalEvent(Day);
 
-public sealed record InfrastructureConstructionCompletedEvent(
+public sealed record DistrictConstructionCompletedEvent(
     long Day,
     string SettlementName,
     string? FactionName,
-    string InfrastructureType) : HistoricalEvent(Day);
+    string DistrictType) : HistoricalEvent(Day);
 
 public sealed record SettlementFoundedEvent(
     long Day,
@@ -50,43 +50,43 @@ public sealed class HistoryLogger
         }
     }
 
-    internal void RecordInfrastructureConstructionStarted(
+    internal void RecordDistrictConstructionStarted(
         string settlementName,
         string? factionName,
-        Type infrastructureType)
+        Type districtType)
     {
-        var constructionEvent = new InfrastructureConstructionStartedEvent(
+        var constructionEvent = new DistrictConstructionStartedEvent(
             CurrentDay,
             settlementName,
             factionName,
-            infrastructureType.Name);
+            districtType.Name);
         _events.Add(constructionEvent);
 
         if (DebugPrint)
         {
             Console.WriteLine(
                 $"Day {constructionEvent.Day}: {constructionEvent.FactionName ?? "Unaffiliated"} started "
-                + $"{constructionEvent.InfrastructureType} construction in {constructionEvent.SettlementName}.");
+                + $"{constructionEvent.DistrictType} construction in {constructionEvent.SettlementName}.");
         }
     }
 
-    internal void RecordInfrastructureConstructionCompleted(
+    internal void RecordDistrictConstructionCompleted(
         string settlementName,
         string? factionName,
-        Type infrastructureType)
+        Type districtType)
     {
-        var constructionEvent = new InfrastructureConstructionCompletedEvent(
+        var constructionEvent = new DistrictConstructionCompletedEvent(
             CurrentDay,
             settlementName,
             factionName,
-            infrastructureType.Name);
+            districtType.Name);
         _events.Add(constructionEvent);
 
         if (DebugPrint)
         {
             Console.WriteLine(
                 $"Day {constructionEvent.Day}: {constructionEvent.FactionName ?? "Unaffiliated"} completed "
-                + $"{constructionEvent.InfrastructureType} construction in {constructionEvent.SettlementName}.");
+                + $"{constructionEvent.DistrictType} construction in {constructionEvent.SettlementName}.");
         }
     }
 }

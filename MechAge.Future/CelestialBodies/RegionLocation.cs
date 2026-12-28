@@ -1,4 +1,4 @@
-namespace MechAge.Future;
+namespace MechAge.Future.CelestialBodies;
 
 public enum RegionLocation
 {

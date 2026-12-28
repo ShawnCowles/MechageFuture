@@ -1,4 +1,4 @@
-namespace MechAge.Future;
+namespace MechAge.Future.Settlements;
 
 public sealed class OrbitalOutpost : Settlement
 {

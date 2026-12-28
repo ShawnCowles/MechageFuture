@@ -1,4 +1,6 @@
-namespace MechAge.Future;
+using MechAge.Future.Settlements;
+
+namespace MechAge.Future.CelestialBodies;
 
 public sealed class Region
 {
@@ -13,9 +15,9 @@ public sealed class Region
         get => _settlement;
         set
         {
-            _settlement?.SetRegion(null);
+            _settlement?.Region = null;
             _settlement = value;
-            _settlement?.SetRegion(this);
+            _settlement?.Region = this;
         }
     }
     public RegionLocation Location { get; init; } = RegionLocation.Ground;

@@ -1,5 +1,6 @@
 using MechAge.Future.CelestialBodies;
 using MechAge.Future.SettlementInfrastructure;
+using MechAge.Future.Settlements;
 
 namespace MechAge.Future;
 
@@ -65,14 +66,10 @@ public sealed class PostImpactWorld
         World.Factions.Add(VanZandt);
         var schrodingerBasin = Moon.Regions.Single(region => region.Name == "Schrodinger Basin");
         var settlement = new SurfaceSettlement { Name = "Schrodinger Basin" };
-        settlement.Infrastructure.Add(new ExtractionDistrict());
-        settlement.Infrastructure.Add(new HydroponicsDistrict());
-        for (var i = 0; i < 20; i++)
-        {
-            settlement.Pops.Add(new Pop());
-        }
-        settlement.AssignJobs();
-
+        settlement.Districts.Add(new BasicHydroponicsDistrict());
+        settlement.Districts.Add(new BasicFactoryDistrict());
+        settlement.Districts.Add(new BasicHousingDistrict());
+        settlement.Population = 1000;
         schrodingerBasin.Settlement = settlement;
         VanZandt.AddSettlement(settlement);
 

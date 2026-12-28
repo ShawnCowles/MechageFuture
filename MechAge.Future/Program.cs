@@ -4,30 +4,38 @@ world.HistoryLogger.DebugPrint = true;
 
 var faction = worldSetup.VanZandt;
 
-var simulationTime = 1000000;
+// start with 500 pops, no districts, see what happens
+// then setup van zant with housing and agriculture districts and see how it grows
+
+
+var simulationTime = 100;
 for (var day = 0; day < simulationTime; day++)
 {
     world.SimulateDay();
 
-    if (day % 1000 == 0)
+    if (day % 1 == 0)
     {
         Console.WriteLine($"Day {day:N0}/{simulationTime:N0}");
 
         foreach (var settlement in faction.Settlements)
         {
             Console.WriteLine($"{settlement.Name}: " +
-                $"Pops={settlement.Pops.Count}/{settlement.Infrastructure.Sum(infrastructure => infrastructure.Housing)}, " +
-                $"Unemployment={settlement.Pops.Count(pop => pop.Job == null)}, " +
-                $"Infrastructure={settlement.Infrastructure.Count}/{settlement.Size}, " +
-                $"Food={settlement.FoodStockpile:F2} " +
-                $"Growth={settlement.Growth:F2} ");
+                $"Pop={settlement.Population:F2}, " +
+                $"Housing={settlement.Housing}, " +
+                $"Squalor={settlement.Squalor:F2}, " +
+                $"Sickness={settlement.Sickness:F2}, " +
+                $"Crime={settlement.Crime:F2}, " +
+                $"Discontent={settlement.Discontent:F2}, " +
+                $"Growth={settlement.Growth:F2}, " +
+                $"Workforce={settlement.Workforce:F2}, " +
+                $"WorkforcePercent={settlement.WorkforcePercent:P2}");
             Console.WriteLine(
-                $"{settlement.Name}: Food={settlement.FoodStockpile:F2}, "
-                + $"ConsumerGoods={settlement.ConsumerGoodsStockpile:F2}, "
-                + $"Water={settlement.WaterStockpile:F2}, "
-                + $"Minerals={settlement.MineralsStockpile:F2}, "
-                + $"Alloy={settlement.AlloyStockpile:F2}, "
-                + $"Pops={settlement.Pops.Count}");
+                $"Ind={settlement.IndustryStockpile:F2}, " +
+                $"Agri={settlement.AgricultureStockpile:F2}, " +
+                $"Com={settlement.CommerceStockpile:F2}, " +
+                $"Tech={settlement.TechStockpile:F2}");
+
+
         }
     }
 

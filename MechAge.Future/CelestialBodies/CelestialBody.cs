@@ -1,5 +1,3 @@
-using MechAge.Future;
-
 namespace MechAge.Future.CelestialBodies;
 
 public abstract class CelestialBody
